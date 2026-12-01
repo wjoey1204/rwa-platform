@@ -46,13 +46,15 @@
 
   <section id="p3" class="page">
     <h2>Page 3　集中度分析</h2>
-    <p class="sub">呈現第五章 5.2、5.3 的計算結果。HHI 愈高代表愈集中。提醒：集中度較低不代表整體金融風險一定較低，利率風險與信用風險要分開看。</p>
+    <p class="sub">呈現第五章 5.2、5.3 的計算結果，並補充前三大曝險與期限分布（面額權重）。HHI 愈高代表愈集中。提醒：集中度較低不代表整體金融風險一定較低，利率風險與信用風險要分開看。</p>
     <div class="cards" id="hhi-cards"></div>
     <div class="controls"><label>選擇 Token <select id="conc-token"><option value="A">Token A</option><option value="B">Token B</option></select></label></div>
     <div class="chart"><h3>發行人曝險（橫向長條圖）</h3><div id="conc-chart" style="height:380px"></div><p class="muted">每檔債券為不同發行人，故以債券面額權重代表發行人曝險。</p></div>
     <div class="chart"><h3>產業曝險（環形圖）</h3><div id="conc-industry-chart" style="height:360px"></div><div id="conc-industry-note"></div></div>
     <div class="chart"><h3>HHI 比較</h3><div id="conc-hhi-chart" style="height:360px"></div></div>
     <div id="conc-table"></div>
+    <div class="chart"><h3>前三大曝險（面額權重）</h3><div id="conc-top3"></div></div>
+    <div class="chart"><h3>期限分布（依剩餘年期，面額權重）</h3><div id="conc-maturity-chart" style="height:340px"></div><div id="conc-maturity-table"></div><p class="muted">剩餘年期以基準日 2026/11/13 起算（到期日 − 基準日）÷ 365；分組為 2 年以下、2–5 年、5–8 年、8 年以上。</p></div>
   </section>
 
   <section id="p4" class="page">
