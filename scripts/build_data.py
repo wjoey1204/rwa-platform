@@ -26,6 +26,44 @@ OUT = ROOT / "backend" / "data"
 ISSUER_HHI = {"A": 0.2650, "B": 0.0667}
 INDUSTRY_HHI = {"A": 1.0000, "B": 0.2800}
 
+# 發行人名稱與產業別：取自各債券之 TDCC 條款文件（bonds.json 的 tdcc_url），
+# 產業依 TWSE 產業別歸類。5.4.2 Excel 本身未列發行人名稱與產業別。
+# 注意：依此分類由面額權重算出的 Pool B 產業 HHI 為 0.2711，與第五章 5.3
+# 的 0.2800 有差距（歸類口徑不同，例如台塑石化歸入塑膠工業或能源業）；
+# 平台顯示的產業 HHI 仍採 5.3 之值，並加註說明，見 docs/app.js。
+ISSUER_INFO = {
+    "BND001": ("台灣電力股份有限公司", "油電燃氣"),
+    "BND002": ("遠鼎投資股份有限公司", "其他"),
+    "BND003": ("臺灣化學纖維股份有限公司", "塑膠工業"),
+    "BND004": ("台塑石化股份有限公司", "塑膠工業"),
+    "BND005": ("中國信託金融控股股份有限公司", "金融保險"),
+    "BND006": ("富邦綜合證券股份有限公司", "金融保險"),
+    "BND007": ("南亞科技股份有限公司", "半導體"),
+    "BND008": ("中國鋼鐵股份有限公司", "鋼鐵工業"),
+    "BND009": ("台灣中油股份有限公司", "油電燃氣"),
+    "BND010": ("遠傳電信股份有限公司", "通信網路"),
+    "BND011": ("國泰世華商業銀行股份有限公司", "金融保險"),
+    "BND012": ("台北富邦商業銀行股份有限公司", "金融保險"),
+    "BND013": ("玉山商業銀行股份有限公司", "金融保險"),
+    "BND014": ("第一商業銀行股份有限公司", "金融保險"),
+    "BND015": ("臺灣新光商業銀行股份有限公司", "金融保險"),
+    "BND016": ("臺灣土地銀行股份有限公司", "金融保險"),
+    "BND017": ("中國信託商業銀行股份有限公司", "金融保險"),
+    "BND018": ("聯邦商業銀行股份有限公司", "金融保險"),
+    "BND019": ("遠東國際商業銀行股份有限公司", "金融保險"),
+    "BND020": ("板信商業銀行股份有限公司", "金融保險"),
+}
+# 信用評等（僅收錄已查證者）：BND005 twAA-、BND017 twAA+，皆為中華信評，
+# 見 Taiwan Ratings 2024-09-24 評等確認（中信金控與中信銀評等獲確認；展望「穩定」）
+# 及其 TDCC 條款文件。BND004、BND008 的 TDCC 文件未載明評等，其 Taiwan Ratings
+# 頁面亦無法讀取，故不收錄評等，不臆測。
+CREDIT_RATING = {
+    "BND005": {"credit_rating": "twAA-", "credit_rating_agency": "中華信用評等",
+               "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com"},
+    "BND017": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
+               "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com"},
+}
+
 
 def main(excel_path: str) -> None:
     wb = openpyxl.load_workbook(excel_path, data_only=True)
@@ -70,8 +108,10 @@ def main(excel_path: str) -> None:
         mac = sum(x["tau"] * x["pv"] for x in lst) / v
         mod = mac / (1 + r[11])
         vv = val[bid]
-        bonds.append({
+        issuer, industry = ISSUER_INFO[bid]
+        bond = {
             "id": bid, "pool": r[1],
+            "issuer": issuer, "industry": industry, "issuer_source": "TDCC 條款文件",
             "issue_date": r[2].strftime("%Y-%m-%d"), "maturity_date": r[3].strftime("%Y-%m-%d"),
             "coupon": r[4], "face": r[5], "remaining_years_ch4": r[6],
             "discount_rate": r[11], "tdcc_url": r[12],
@@ -79,7 +119,9 @@ def main(excel_path: str) -> None:
             "premium_vs_face": vv["premium"], "future_periods": vv["future_periods"],
             "macaulay_duration": round(mac, 6), "modified_duration": round(mod, 6),
             "face_weight_in_pool": r[5] / 100_000_000,
-        })
+        }
+        bond.update(CREDIT_RATING.get(bid, {}))
+        bonds.append(bond)
     bonds.sort(key=lambda x: x["id"])
 
     pools = {}
