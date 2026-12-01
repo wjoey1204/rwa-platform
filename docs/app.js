@@ -207,8 +207,12 @@ function renderConc(){
       type:'bar', orientation:'h', name:'面額權重 %', marker:{color:'#0b5fa5'}}],
       {title:'Token '+sel.value+' 發行人曝險（面額權重）',
        xaxis:{title:'面額權重（%）', range:[0, Math.ceil(maxW*1.2)]},
-       yaxis:{title:'發行人', automargin:true, tickfont:{size:12}},
-       margin:{t:40,l:170,r:30,b:50}, height:chartH}, {responsive:true});
+       // y 軸標題「發行人」改放 y 軸最上方、橫向由左至右顯示（Plotly 預設是直排、
+       // 緊貼刻度標籤），故 y 軸本身不設標題，改用 annotation 放在圖表左上方。
+       yaxis:{title:'', automargin:true, tickfont:{size:12}},
+       annotations:[{text:'發行人', x:0, y:1.03, xref:'paper', yref:'paper',
+         xanchor:'left', yanchor:'bottom', showarrow:false, font:{size:13}}],
+       margin:{t:60,l:170,r:30,b:50}, height:chartH}, {responsive:true});
     // 產業曝險環形圖：依 TWSE 產業別，由面額權重彙總的真實占比
     const indShares={};
     BONDS.filter(b=>b.pool===sel.value).forEach(b=>{ indShares[b.industry]=(indShares[b.industry]||0)+b.face_weight_in_pool; });
