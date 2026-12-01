@@ -171,7 +171,9 @@ function showBond(id){
     <div class="kv"><span>所屬資產池</span><b>Token ${b.pool}（${b.pool==='A'?'集中型':'分散型'}）</b></div>
     <div class="kv"><span>發行人</span><b><a href="${b.tdcc_url}" target="_blank" rel="noopener">${b.issuer}</a></b></div>
     <div class="kv"><span>產業別</span><b>${b.industry}</b></div>
-    ${b.credit_rating?`<div class="kv"><span>信用評等</span><b><a href="${b.credit_rating_url}" target="_blank" rel="noopener">${b.credit_rating}（${b.credit_rating_agency}）</a></b></div>`:''}
+    <div class="kv"><span>原始代碼／ISIN</span><b>${b.original_code} ／ ${b.isin}</b></div>
+    <div class="kv"><span>清償順位／還本方式</span><b>${b.seniority} ／ ${b.repayment}</b></div>
+    ${b.credit_rating?`<div class="kv"><span>信用評等</span><b>${b.credit_rating_url?`<a href="${b.credit_rating_url}" target="_blank" rel="noopener">${b.credit_rating}（${b.credit_rating_agency}）</a>`:`${b.credit_rating}（${b.credit_rating_agency}）`}${b.credit_rating_date?`（評等日期 ${b.credit_rating_date}）`:''}${b.credit_rating_bond?`；債券評等 ${b.credit_rating_bond}`:''}</b></div>`:`<div class="kv"><span>信用評等</span><b>未查得公開評等資料</b></div>`}
     <div class="kv"><span>發行日／到期日</span><b>${b.issue_date} ／ ${b.maturity_date}</b></div>
     <div class="kv"><span>票面利率／基準折現率</span><b>${fmtPct(b.coupon)} ／ ${fmtPct(b.discount_rate)}</b></div>
     <div class="kv"><span>持有面額／基準價值</span><b>$ ${fmtInt(b.face)} ／ $ ${fmt$(b.valuation)}</b></div>
@@ -226,7 +228,7 @@ function renderConc(){
     const indHhi=indLabels.reduce((s,k)=>s+indShares[k]*indShares[k],0);
     Plotly.newPlot('conc-industry-chart',[{values:indValues, labels:indLabels, type:'pie', hole:0.45, textinfo:'label+percent'}],{title:'Token '+sel.value+' 產業曝險（面額權重）', margin:{t:40}}, {responsive:true});
     document.getElementById('conc-industry-note').innerHTML =
-      `<p class="muted">依上圖面額權重計算之產業 HHI 為 ${indHhi.toFixed(4)}；第五章 5.3 產業 HHI 為 ${pool.industry_hhi.toFixed(4)}${Math.abs(indHhi-pool.industry_hhi)<0.00005?'（一致）':'，差異來自產業歸類口徑（例如台塑石化歸入塑膠工業或能源業）'}。產業分類依 TWSE 產業別，發行人名稱見 TDCC 條款文件。</p>`;
+      `<p class="muted">依上圖面額權重計算之產業 HHI 為 ${indHhi.toFixed(4)}；第五章 5.3 產業 HHI 為 ${pool.industry_hhi.toFixed(4)}${Math.abs(indHhi-pool.industry_hhi)<0.00005?'（一致）':'，差異來自產業歸類口徑'}。產業分類依證交所產業別，MOPS 原始分類無法反映本質者依主要營業項目歸類（台塑石化歸入油電燃氣業，遠東投資歸入一般投資業）。</p>`;
     document.getElementById('conc-table').innerHTML = table(['債券','持有面額','面額權重','估值','估值權重'],
       weights.map(w=>[w.bond_id,'$ '+fmtInt(w.face),fmtPct(w.face_weight),'$ '+fmt$(w.valuation),fmtPct(w.value_weight)]));
     // 前三大曝險（面額權重；權重相同時以估值高者排序，面額權重以小數 4 位取整比較，避免浮點誤差亂序）
