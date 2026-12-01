@@ -6,6 +6,7 @@ const fmt$ = n => new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2}).forma
 const fmtInt = n => new Intl.NumberFormat('zh-TW',{maximumFractionDigits:0}).format(n);
 const fmtPct = (x,d=2) => (x*100).toFixed(d)+'%';
 const fmtBpsPct = x => x.toFixed(2)+'%';
+const fmtSignedBps = v => (v>0?'+':'')+v+' bps';
 // 發行人簡稱：完整名稱（如「國泰世華商業銀行股份有限公司」）太長，
 // 放在橫向長條圖的 y 軸會超出左邊界；軸標籤用簡稱，完整名稱放 hover 提示。
 function shortIssuer(name){
@@ -236,7 +237,7 @@ function runM1(){
   const pool=document.getElementById('m1-token').value;
   const d=stressOverall(pool, m1Bps);
   const cls=d.delta_pct<0?'neg':'pos';
-  document.getElementById('m1-result').innerHTML = table(['','基準','變動後（+'+m1Bps+' bps）','變動'],
+  document.getElementById('m1-result').innerHTML = table(['','基準','變動後（'+fmtSignedBps(m1Bps)+'）','變動'],
     [['Asset Pool NAV','$ '+fmt$(d.base_pool_nav),'$ '+fmt$(d.new_pool_nav),'<span class="'+cls+'">$ '+fmt$(d.delta_pool_nav)+'</span>'],
      ['每單位 Token NAV','$ '+fmt$(d.base_token_nav),'$ '+fmt$(d.new_token_nav),'<span class="'+cls+'">$ '+fmt$(d.delta_token_nav)+'</span>'],
      ['Token NAV 變動率','—','—','<span class="'+cls+'">'+fmtBpsPct(d.delta_pct)+'</span>'],
@@ -268,7 +269,7 @@ function runM2(){
   const pts=singleSeries(pool, bond);
   Plotly.newPlot('m2-chart',[
     {x:pts.map(p=>p.bps), y:pts.map(p=>p.token_nav), mode:'lines+markers', name:'每單位 Token NAV', marker:{color:'#0b5fa5'}},
-    {x:[bps], y:[d.new_token_nav], mode:'markers', marker:{size:13, color:'#b03a2e'}, name:'目前情境（'+bps+' bps）'}],
+    {x:[bps], y:[d.new_token_nav], mode:'markers', marker:{size:13, color:'#b03a2e'}, name:'目前情境（'+fmtSignedBps(bps)+'）'}],
     {title:bond+' 單獨衝擊：每單位 Token NAV 隨折現率變動（Full Repricing）',
      xaxis:{title:'該債券折現率變動（bps）'}, yaxis:{title:'每單位 Token NAV（元）'}, margin:{t:40}}, {responsive:true});
 }
@@ -342,14 +343,16 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   nav();
   await loadData();
   renderOverview(); renderLook(); renderConc();
-  document.getElementById('m1-chips').innerHTML=[50,100,200].map(v=>`<button class="chip ${v===100?'active':''}" data-bps="${v}">+${v} bps</button>`).join('');
-  document.querySelectorAll('#m1-chips .chip').forEach(c=>c.onclick=()=>{ m1Bps=parseInt(c.dataset.bps,10); document.querySelectorAll('#m1-chips .chip').forEach(x=>x.classList.toggle('active',x===c)); runM1(); });
+  // 拉條：-200 至 +200 bps，每 25 bps 一格；拖動即時更新
+  const m1Slider=document.getElementById('m1-slider');
+  m1Slider.addEventListener('input',()=>{ m1Bps=parseInt(m1Slider.value,10); document.getElementById('m1-bps-label').textContent=fmtSignedBps(m1Bps); runM1(); });
   document.getElementById('m1-token').onchange=runM1;
-  document.getElementById('m2-chips').innerHTML=[-200,-100,-50,50,100,200].map(v=>`<button class="chip ${v===100?'active':''}" data-bps="${v}">${v>0?'+':''}${v} bps</button>`).join('');
-  document.querySelectorAll('#m2-chips .chip').forEach(c=>c.onclick=()=>{ document.getElementById('m2-bps').value=c.dataset.bps; document.querySelectorAll('#m2-chips .chip').forEach(x=>x.classList.toggle('active',x===c)); runM2(); });
+  const m2Slider=document.getElementById('m2-slider');
+  const syncM2Slider=()=>{ const v=parseInt(m2Slider.value,10); document.getElementById('m2-bps').value=v; document.getElementById('m2-bps-label').textContent=fmtSignedBps(v); };
+  m2Slider.addEventListener('input',()=>{ syncM2Slider(); runM2(); });
   document.getElementById('m2-token').onchange=fillM2Bonds;
   document.getElementById('m2-bond').onchange=runM2;
-  document.getElementById('m2-bps').onchange=()=>{ const v=document.getElementById('m2-bps').value; document.querySelectorAll('#m2-chips .chip').forEach(x=>x.classList.toggle('active',x.dataset.bps===v)); runM2(); };
+  document.getElementById('m2-bps').onchange=()=>{ let v=parseInt(document.getElementById('m2-bps').value||'100',10); if(isNaN(v)) v=100; v=Math.max(-200,Math.min(200,Math.round(v/25)*25)); document.getElementById('m2-bps').value=v; m2Slider.value=v; document.getElementById('m2-bps-label').textContent=fmtSignedBps(v); runM2(); };
   document.getElementById('m2-run').onclick=runM2;
   document.getElementById('contrib-token').onchange=renderContrib;
   document.getElementById('methods-token').onchange=renderMethods;
