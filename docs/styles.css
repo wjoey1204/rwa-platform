@@ -44,6 +44,9 @@ button.chip.active{background:var(--accent);color:#fff;border-color:var(--accent
 .neg{color:var(--danger)} .pos{color:var(--accent2)}
 footer{color:var(--muted);font-size:12px;line-height:1.7;padding:18px 2px}
 @media(max-width:820px){.layout{flex-direction:column}.sidebar{width:100%}}
+.top3-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.top3-grid h4{margin:4px 0 8px;font-size:14px}
+@media(max-width:820px){.top3-grid{grid-template-columns:1fr}}
 .slider-wrap{flex:1;min-width:280px}
 .slider-wrap input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
 .slider-ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
