@@ -84,6 +84,7 @@ function nav(){
     document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
     document.getElementById(b.dataset.page).classList.add('active');
+    if(b.dataset.page==='p2'){ const s=document.getElementById('look-token'); renderLookGraph(s.value, BONDS.filter(x=>x.pool===s.value)); }
     if(b.dataset.page==='p3') renderConc();
     if(b.dataset.page==='p4'){ runM1(); runM2(); renderContrib(); }
     if(b.dataset.page==='p5') renderCompare();
@@ -99,6 +100,8 @@ function renderOverview(){
     const x=p[k];
     return `<div class="card"><h3>Token ${k}　<span class="pill">${x.type}</span></h3><div class="big">$ ${fmt$(x.token_nav)}</div>
     <div class="muted">每單位理論 NAV（基準日 2026/11/13）</div>
+    <div class="kv"><span>Asset Pool ID</span><b>${x.pool_id}</b></div>
+    <div class="kv"><span>Token ID</span><b>${x.token_id}</b></div>
     <div class="kv"><span>Asset Pool NAV</span><b>$ ${fmt$(x.pool_nav)}</b></div>
     <div class="kv"><span>底層債券</span><b>${x.bond_count} 檔</b></div>
     <div class="kv"><span>總面額</span><b>$ ${fmtInt(x.face_total)}</b></div>
@@ -109,7 +112,8 @@ function renderOverview(){
   }).join('');
   document.getElementById('overview-table').innerHTML = table(
     ['項目','Token A','Token B'],
-    [['資產池類型',p.A.type,p.B.type],['底層債券數量','5 檔','15 檔'],
+    [['Asset Pool ID',p.A.pool_id,p.B.pool_id],['Token ID',p.A.token_id,p.B.token_id],
+     ['資產池類型',p.A.type,p.B.type],['底層債券數量','5 檔','15 檔'],
      ['持有總面額','$ 100,000,000','$ 100,000,000'],
      ['Asset Pool NAV','$ '+fmt$(p.A.pool_nav),'$ '+fmt$(p.B.pool_nav)],
      ['每單位 Token NAV','$ '+fmt$(p.A.token_nav),'$ '+fmt$(p.B.token_nav)],
@@ -123,18 +127,38 @@ function renderLook(){
   const sel=document.getElementById('look-token');
   const load=()=>{
     const bonds=BONDS.filter(b=>b.pool===sel.value);
-    document.getElementById('look-table').innerHTML = '<table><thead><tr><th>Bond ID</th><th>票面利率</th><th>到期日</th><th>持有面額</th><th>面額權重</th><th>基準折現率</th><th>基準價值</th><th>每百元價格</th><th>Mod. Duration</th></tr></thead><tbody>'+
-      bonds.map(b=>`<tr class="clickable" data-bond="${b.id}"><td>${b.id}</td><td>${fmtPct(b.coupon)}</td><td>${b.maturity_date}</td><td>$ ${fmtInt(b.face)}</td><td>${fmtPct(b.face_weight_in_pool)}</td><td>${fmtPct(b.discount_rate)}</td><td>$ ${fmt$(b.valuation)}</td><td>${b.price_per_100.toFixed(2)}</td><td>${b.modified_duration.toFixed(2)}</td></tr>`).join('')+'</tbody></table>';
+    document.getElementById('look-table').innerHTML = '<table><thead><tr><th>Bond ID</th><th>發行人</th><th>票面利率</th><th>到期日</th><th>持有面額</th><th>面額權重</th><th>基準折現率</th><th>基準價值</th><th>每百元價格</th><th>Mod. Duration</th></tr></thead><tbody>'+
+      bonds.map(b=>`<tr class="clickable" data-bond="${b.id}"><td>${b.id}</td><td><a href="${b.tdcc_url}" target="_blank" rel="noopener">${b.issuer}</a></td><td>${fmtPct(b.coupon)}</td><td>${b.maturity_date}</td><td>$ ${fmtInt(b.face)}</td><td>${fmtPct(b.face_weight_in_pool)}</td><td>${fmtPct(b.discount_rate)}</td><td>$ ${fmt$(b.valuation)}</td><td>${b.price_per_100.toFixed(2)}</td><td>${b.modified_duration.toFixed(2)}</td></tr>`).join('')+'</tbody></table>';
     document.querySelectorAll('#look-table tr.clickable').forEach(tr=>tr.onclick=()=>showBond(tr.dataset.bond));
+    renderLookGraph(sel.value, bonds);
     if(bonds.length) showBond(bonds[0].id);
   };
   sel.onchange=load; load();
+}
+function renderLookGraph(pool, bonds){
+  // 關係圖：左側 Token 節點，右側為其底層債券，連線表示屬於該資產池
+  const n=bonds.length, ys=bonds.map((_,i)=>(i+0.5)/n);
+  const lx=[], ly=[];
+  ys.forEach(y=>{ lx.push(0,1,null); ly.push(0.5,y,null); });
+  Plotly.newPlot('look-graph',[
+    {x:lx, y:ly, mode:'lines', line:{color:'#9db8cc', width:1}, hoverinfo:'none'},
+    {x:[0].concat(Array(n).fill(1)), y:[0.5].concat(ys), mode:'markers+text',
+     marker:{size:[30].concat(Array(n).fill(16)), color:['#0b5fa5'].concat(Array(n).fill('#0e8a6d'))},
+     text:['Token '+pool].concat(bonds.map(b=>b.id)), textposition:'middle right',
+     textfont:{size:12}, hoverinfo:'text'}],
+    {title:'Token '+pool+' — 底層債券關係圖（'+n+' 檔）',
+     xaxis:{range:[-0.25,1.45], showgrid:false, zeroline:false, showticklabels:false},
+     yaxis:{range:[-0.05,1.05], showgrid:false, zeroline:false, showticklabels:false},
+     margin:{t:40,b:10,l:10,r:10}, showlegend:false}, {responsive:true});
 }
 function showBond(id){
   const b=BONDS_BY_ID[id]; const cfs=CFS_BY_BOND[id];
   document.querySelectorAll('#look-table tr').forEach(tr=>tr.classList.toggle('selected', tr.dataset.bond===id));
   document.getElementById('bond-detail').innerHTML = `<h3>${b.id}　明細</h3>
     <div class="kv"><span>所屬資產池</span><b>Token ${b.pool}（${b.pool==='A'?'集中型':'分散型'}）</b></div>
+    <div class="kv"><span>發行人</span><b><a href="${b.tdcc_url}" target="_blank" rel="noopener">${b.issuer}</a></b></div>
+    <div class="kv"><span>產業別</span><b>${b.industry}</b></div>
+    ${b.credit_rating?`<div class="kv"><span>信用評等</span><b><a href="${b.credit_rating_url}" target="_blank" rel="noopener">${b.credit_rating}（${b.credit_rating_agency}）</a></b></div>`:''}
     <div class="kv"><span>發行日／到期日</span><b>${b.issue_date} ／ ${b.maturity_date}</b></div>
     <div class="kv"><span>票面利率／基準折現率</span><b>${fmtPct(b.coupon)} ／ ${fmtPct(b.discount_rate)}</b></div>
     <div class="kv"><span>持有面額／基準價值</span><b>$ ${fmtInt(b.face)} ／ $ ${fmt$(b.valuation)}</b></div>
@@ -147,16 +171,34 @@ function showBond(id){
 }
 function renderConc(){
   const p=POOLS;
-  document.getElementById('hhi-cards').innerHTML = ['A','B'].map(k=>`<div class="card"><h3>Token ${k}</h3>
-    <div class="kv"><span>發行人 HHI</span><b>${p[k].issuer_hhi.toFixed(4)}</b></div>
-    <div class="kv"><span>產業 HHI</span><b>${p[k].industry_hhi.toFixed(4)}</b></div>
-    <div class="kv"><span>面額權重 HHI</span><b>${p[k].bond_weight_hhi_face.toFixed(4)}</b></div>
-    <div class="muted">${k==='A'?'發行人相對集中，產業集中於單一產業。':'發行人相對分散，產業分布於多個產業。'}</div></div>`).join('');
+  // 四個區塊：Token A/B × 發行人 HHI / 產業 HHI（第五章 5.3 真實值）
+  document.getElementById('hhi-cards').innerHTML = [
+    ['Token A','發行人 HHI',p.A.issuer_hhi,'發行人相對集中。'],
+    ['Token B','發行人 HHI',p.B.issuer_hhi,'發行人相對分散。'],
+    ['Token A','產業 HHI',p.A.industry_hhi,'產業集中於單一產業。'],
+    ['Token B','產業 HHI',p.B.industry_hhi,'產業分布於多個產業。'],
+  ].map(([tok,label,v,note])=>`<div class="card"><h3>${tok}　${label}</h3><div class="big">${v.toFixed(4)}</div><div class="muted">${note}</div></div>`).join('') +
+  `<div class="card"><h3>提醒</h3><div class="muted">集中度較低不代表整體金融風險一定較低，利率風險與信用風險要分開看。面額權重 HHI：A ${p.A.bond_weight_hhi_face.toFixed(4)}、B ${p.B.bond_weight_hhi_face.toFixed(4)}，與發行人 HHI 一致（每檔債券為不同發行人）。</div></div>`;
+  // HHI 比較長條圖（分組，Token A vs B）
+  Plotly.newPlot('conc-hhi-chart',[
+    {x:['發行人 HHI','產業 HHI'], y:[p.A.issuer_hhi, p.A.industry_hhi], type:'bar', name:'Token A', marker:{color:'#0b5fa5'}},
+    {x:['發行人 HHI','產業 HHI'], y:[p.B.issuer_hhi, p.B.industry_hhi], type:'bar', name:'Token B', marker:{color:'#0e8a6d'}}],
+    {title:'HHI 比較（Token A vs Token B）', barmode:'group', yaxis:{title:'HHI', range:[0,1.1]}, margin:{t:40}}, {responsive:true});
   const sel=document.getElementById('conc-token');
   const load=()=>{
     const pool=POOLS[sel.value];
     const weights=BONDS.filter(b=>b.pool===sel.value).map(b=>({bond_id:b.id, face:b.face, face_weight:b.face_weight_in_pool, valuation:b.valuation, value_weight:b.valuation/pool.pool_nav}));
-    Plotly.newPlot('conc-chart',[{x:weights.map(w=>w.bond_id), y:weights.map(w=>w.face_weight*100), type:'bar', name:'面額權重 %', marker:{color:'#0b5fa5'}}],{title:'Token '+sel.value+' 個別債券面額權重', xaxis:{title:'債券'}, yaxis:{title:'權重（%）'}, margin:{t:40}}, {responsive:true});
+    // 發行人曝險橫向長條圖：按真實發行人名稱分組（每檔債券為不同發行人）
+    Plotly.newPlot('conc-chart',[{x:weights.map(w=>w.face_weight*100), y:weights.map(w=>BONDS_BY_ID[w.bond_id].issuer+'（'+w.bond_id+'）'), type:'bar', orientation:'h', name:'面額權重 %', marker:{color:'#0b5fa5'}}],{title:'Token '+sel.value+' 發行人曝險（面額權重）', xaxis:{title:'面額權重（%）'}, yaxis:{title:'發行人'}, margin:{t:40,l:230}}, {responsive:true});
+    // 產業曝險環形圖：依 TWSE 產業別，由面額權重彙總的真實占比
+    const indShares={};
+    BONDS.filter(b=>b.pool===sel.value).forEach(b=>{ indShares[b.industry]=(indShares[b.industry]||0)+b.face_weight_in_pool; });
+    const indLabels=Object.keys(indShares).sort((x,y)=>indShares[y]-indShares[x]);
+    const indValues=indLabels.map(k=>Math.round(indShares[k]*10000)/100);
+    const indHhi=indLabels.reduce((s,k)=>s+indShares[k]*indShares[k],0);
+    Plotly.newPlot('conc-industry-chart',[{values:indValues, labels:indLabels, type:'pie', hole:0.45, textinfo:'label+percent'}],{title:'Token '+sel.value+' 產業曝險（面額權重）', margin:{t:40}}, {responsive:true});
+    document.getElementById('conc-industry-note').innerHTML =
+      `<p class="muted">依上圖面額權重計算之產業 HHI 為 ${indHhi.toFixed(4)}；第五章 5.3 產業 HHI 為 ${pool.industry_hhi.toFixed(4)}${Math.abs(indHhi-pool.industry_hhi)<0.00005?'（一致）':'，差異來自產業歸類口徑（例如台塑石化歸入塑膠工業或能源業）'}。產業分類依 TWSE 產業別，發行人名稱見 TDCC 條款文件。</p>`;
     document.getElementById('conc-table').innerHTML = table(['債券','持有面額','面額權重','估值','估值權重'],
       weights.map(w=>[w.bond_id,'$ '+fmtInt(w.face),fmtPct(w.face_weight),'$ '+fmt$(w.valuation),fmtPct(w.value_weight)]));
   };
@@ -207,6 +249,9 @@ function renderCompare(){
   const sa=stressSeries('A'), sb=stressSeries('B');
   const at=(bps)=>sa.points.find(p=>p.bps===bps).delta_pct_full;
   const bt=(bps)=>sb.points.find(p=>p.bps===bps).delta_pct_full;
+  // 最大價值損失貢獻債券（整體 +100 bps，Full Repricing 真實值）
+  const ca=contribution('A',100), cb=contribution('B',100);
+  const maxRow=(c)=>c.rows[0].bond_id+'（$ '+fmt$(c.rows[0].delta)+'，佔 '+c.rows[0].share_pct.toFixed(1)+'%）';
   document.getElementById('compare-table').innerHTML = table(['項目','Token A','Token B'],
     [['資產池類型',a.type,b.type],['底層債券數量','5 檔','15 檔'],['持有總面額','$ 100,000,000','$ 100,000,000'],
      ['基準 Token NAV','$ '+fmt$(a.token_nav),'$ '+fmt$(b.token_nav)],
@@ -215,7 +260,8 @@ function renderCompare(){
      ['Modified Duration',a.modified_duration.toFixed(2),b.modified_duration.toFixed(2)],
      ['+50 bps Token NAV 變動率',fmtBpsPct(at(50)),fmtBpsPct(bt(50))],
      ['+100 bps Token NAV 變動率',fmtBpsPct(at(100)),fmtBpsPct(bt(100))],
-     ['+200 bps Token NAV 變動率',fmtBpsPct(at(200)),fmtBpsPct(bt(200))]]);
+     ['+200 bps Token NAV 變動率',fmtBpsPct(at(200)),fmtBpsPct(bt(200))],
+     ['最大價值損失貢獻債券（整體 +100 bps）',maxRow(ca),maxRow(cb)]]);
   Plotly.newPlot('compare-chart',[
     {x:sa.points.map(p=>p.bps), y:sa.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token A（Full Repricing）'},
     {x:sb.points.map(p=>p.bps), y:sb.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token B（Full Repricing）'}],
