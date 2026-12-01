@@ -1,0 +1,10 @@
+services:
+  rwa-platform:
+    build: .
+    image: rwa-platform:latest
+    container_name: rwa-platform
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    # 資料已內含於 backend/data/*.json（由 5.4.2 Excel 產出），
+    # 容器不需掛載外部檔案即可 Demo；如需更新資料，改 JSON 後重新 build。
