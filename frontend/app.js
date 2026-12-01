@@ -153,6 +153,31 @@ async function renderConc(){
       `<p class="muted">依上圖面額權重計算之產業 HHI 為 ${indHhi.toFixed(4)}；第五章 5.3 產業 HHI 為 ${pool.industry_hhi.toFixed(4)}${Math.abs(indHhi-pool.industry_hhi)<0.00005?'（一致）':'，差異來自產業歸類口徑（例如台塑石化歸入塑膠工業或能源業）'}。產業分類依 TWSE 產業別，發行人名稱見 TDCC 條款文件。</p>`;
     document.getElementById('conc-table').innerHTML = table(['債券','持有面額','面額權重','估值','估值權重'],
       c.weights.map(w=>[w.bond_id,'$ '+fmtInt(w.face),fmtPct(w.face_weight),'$ '+fmt$(w.valuation),fmtPct(w.value_weight)]));
+    // 前三大曝險（面額權重；權重相同時以估值高者排序，面額權重以小數 4 位取整比較，避免浮點誤差亂序）
+    const byW=[...c.weights].sort((a,b)=> (Math.round(b.face_weight*10000)-Math.round(a.face_weight*10000)) || (b.valuation-a.valuation) || (a.bond_id<b.bond_id?-1:1));
+    const top3=byW.slice(0,3);
+    let cumTop=0;
+    const top3IssuerRows=top3.map((w,i)=>{ cumTop+=w.face_weight; return [i+1, byId[w.bond_id].issuer+'（'+w.bond_id+'）', fmtPct(w.face_weight), '$ '+fmt$(w.valuation), fmtPct(cumTop)]; });
+    top3IssuerRows.push(['—','前三大合計','','',fmtPct(cumTop)]);
+    const indTotals={};
+    t.bonds.forEach(b=>{ const t2=indTotals[b.industry]||(indTotals[b.industry]={n:0,w:0,v:0}); t2.n++; t2.w+=b.face_weight_in_pool; t2.v+=b.valuation; });
+    const indTop=Object.entries(indTotals).sort((a,b)=> (Math.round(b[1].w*10000)-Math.round(a[1].w*10000)) || (b[1].v-a[1].v)).slice(0,3);
+    let cumInd=0;
+    const top3IndRows=indTop.map(([k,t2],i)=>{ cumInd+=t2.w; return [i+1, k, t2.n+' 檔', fmtPct(t2.w), fmtPct(cumInd)]; });
+    top3IndRows.push(['—','前三大合計','','',fmtPct(cumInd)]);
+    document.getElementById('conc-top3').innerHTML =
+      `<div class="top3-grid"><div><h4>發行人前三大</h4>${table(['排名','發行人','面額權重','估值','累計權重'],top3IssuerRows)}</div>`+
+      `<div><h4>產業前三大</h4>${table(['排名','產業','檔數','面額權重','累計權重'],top3IndRows)}</div></div>`+
+      `<p class="muted">按面額權重排序；面額權重相同時以估值高者居前。${indTop.length<3?`Token ${sel.value} 僅 ${Object.keys(indTotals).length} 種產業，故產業前三大只有 ${indTop.length} 列。`:''}</p>`;
+    // 期限分布：依剩餘年期分組（基準日 2026/11/13），面額權重
+    const baseDate=new Date(2026,10,13);
+    const buckets=[['2 年以下',0,2],['2–5 年',2,5],['5–8 年',5,8],['8 年以上',8,Infinity]];
+    const bRows=buckets.map(([label,lo,hi])=>{
+      const bs=t.bonds.filter(b=>{ const y=(new Date(b.maturity_date+'T00:00:00')-baseDate)/86400000/365; return y>=lo && y<hi; });
+      return {label, n:bs.length, w:bs.reduce((s,b)=>s+b.face_weight_in_pool,0), f:bs.reduce((s,b)=>s+b.face,0)};
+    });
+    Plotly.newPlot('conc-maturity-chart',[{x:bRows.map(r=>r.label), y:bRows.map(r=>Math.round(r.w*10000)/100), text:bRows.map(r=>r.n+' 檔'), textposition:'outside', type:'bar', name:'面額權重 %', marker:{color:'#0b5fa5'}}],{title:'Token '+sel.value+' 期限分布（面額權重）', xaxis:{title:'剩餘年期'}, yaxis:{title:'面額權重（%）', range:[0,100]}, margin:{t:40}}, {responsive:true});
+    document.getElementById('conc-maturity-table').innerHTML = table(['剩餘年期','檔數','持有面額','面額權重'], bRows.map(r=>[r.label, r.n, '$ '+fmtInt(r.f), fmtPct(r.w)]));
   };
   sel.onchange=load; await load();
 }
