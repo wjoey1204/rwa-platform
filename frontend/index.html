@@ -8,19 +8,19 @@
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
-<header class="top">
-  <h1>RWA 債券資產池資訊穿透與金融風險分析平台</h1>
-  <p>RWA Asset Pool Risk Analytics Platform ｜ 研究基準日 2026/11/13 ｜ 研究模擬平台，非交易所，不提供買賣、錢包或鏈上交易功能</p>
-</header>
 <div class="layout">
-<nav>
-  <button data-page="p1" class="active">Page 1　Token 總覽<small>Token Overview</small></button>
-  <button data-page="p2">Page 2　底層資產穿透<small>Asset Look-through</small></button>
-  <button data-page="p3">Page 3　集中度分析<small>Concentration Analysis</small></button>
-  <button data-page="p4">Page 4　利率壓力測試<small>Interest Rate Stress Testing</small></button>
-  <button data-page="p5">Page 5　Token 比較<small>Token Comparison</small></button>
+<aside class="sidebar">
+  <h1>RWA 債券資產池資訊穿透與金融風險分析平台</h1>
+  <p class="subtitle">RWA Asset Pool Risk Analytics Platform ｜ 研究基準日 2026/11/13 ｜ 研究模擬平台，非交易所，不提供買賣、錢包或鏈上交易功能</p>
+  <nav>
+    <button data-page="p1" class="active">Page 1　Token 總覽<small>Token Overview</small></button>
+    <button data-page="p2">Page 2　底層資產穿透<small>Asset Look-through</small></button>
+    <button data-page="p3">Page 3　集中度分析<small>Concentration Analysis</small></button>
+    <button data-page="p4">Page 4　利率壓力測試<small>Interest Rate Stress Testing</small></button>
+    <button data-page="p5">Page 5　Token 比較<small>Token Comparison</small></button>
+  </nav>
   <div class="note">資料來源：5.4.2 Excel（第四章、TDCC、TPEx 2026/11/13）；HHI 來自第五章 5.3；Duration 由現金流現值加權計算。忽略信用利差、假日順延、逐張取整與稅費，屬研究模型估值，非市場價。</div>
-</nav>
+</aside>
 <main>
   <section id="p1" class="page active">
     <h2>Page 1　Token 總覽</h2>
@@ -32,11 +32,14 @@
 
   <section id="p2" class="page">
     <h2>Page 2　底層資產穿透</h2>
-    <p class="sub">一個 Token 對應多檔債券，投資人仍可向下看到每一檔底層債券的票面利率、到期日、面額、權重、折現率與估值。點一列看該債券的逐期現金流。</p>
+    <p class="sub">一個 Token 對應多檔債券，投資人仍可向下看到每一檔底層債券的發行人、票面利率、到期日、面額、權重、折現率與估值。點一列看該債券的逐期現金流。</p>
     <div class="controls">
       <label>選擇 Token <select id="look-token"><option value="A">Token A（集中型，5 檔）</option><option value="B">Token B（分散型，15 檔）</option></select></label>
     </div>
+    <div class="chart"><div id="look-graph" style="height:360px"></div></div>
+    <p class="muted">關係圖：左側為 Token 節點，右側為其底層債券；每條線代表一檔債券屬於該資產池。</p>
     <div id="look-table"></div>
+    <p class="muted" style="margin-top:10px">註：發行人名稱與產業別來自各債券之 TDCC 條款文件（產業依 TWSE 產業別歸類）；每檔債券為不同發行人，發行人 HHI 與面額權重 HHI 一致。BND005、BND017 的信用評等見債券明細（中華信評）。</p>
     <div class="card" id="bond-detail" style="margin-top:14px"><h3>債券明細</h3><p class="muted">請先點上方表格任一債券。</p></div>
     <div class="chart"><div id="bond-chart" style="height:340px"></div></div>
   </section>
@@ -46,7 +49,9 @@
     <p class="sub">呈現第五章 5.2、5.3 的計算結果。HHI 愈高代表愈集中。提醒：集中度較低不代表整體金融風險一定較低，利率風險與信用風險要分開看。</p>
     <div class="cards" id="hhi-cards"></div>
     <div class="controls"><label>選擇 Token <select id="conc-token"><option value="A">Token A</option><option value="B">Token B</option></select></label></div>
-    <div class="chart"><div id="conc-chart" style="height:380px"></div></div>
+    <div class="chart"><h3>發行人曝險（橫向長條圖）</h3><div id="conc-chart" style="height:380px"></div><p class="muted">每檔債券為不同發行人，故以債券面額權重代表發行人曝險。</p></div>
+    <div class="chart"><h3>產業曝險（環形圖）</h3><div id="conc-industry-chart" style="height:360px"></div><div id="conc-industry-note"></div></div>
+    <div class="chart"><h3>HHI 比較</h3><div id="conc-hhi-chart" style="height:360px"></div></div>
     <div id="conc-table"></div>
   </section>
 
@@ -82,6 +87,7 @@
     <p class="sub">即使總面額相同，因債券配置、剩餘年期、票面利率及現金流結構不同，兩 Token 對利率的敏感程度可能不同。</p>
     <div id="compare-table"></div>
     <div class="chart"><div id="compare-chart" style="height:420px"></div></div>
+    <p class="muted">折線圖數值為 Full Repricing 真實資料重算（非假設示意）。</p>
     <div class="callout">結論：Token A 的 Modified Duration 為 6.64，高於 Token B 的 4.96；整體利率上升 100 bps 時，A 的 Token NAV 跌 6.37%，B 跌 4.78%（Full Repricing）。集中度風險與利率風險是兩種不同的風險。</div>
     <div class="card"><h3>期末 Demo 建議流程</h3><p class="muted" style="line-height:1.9">首頁介紹兩種 Token → 點 Token A 看背後 5 檔債券並點一檔看明細 → 看集中度（HHI 差異）→ 整體利率壓力測試 +100 bps → 個別債券壓力測試（只調 BND011）→ 看貢獻分析（哪檔影響最大）→ 比較 Token A 與 B。</p></div>
   </section>
