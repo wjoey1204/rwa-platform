@@ -210,12 +210,17 @@ async function fillM2Bonds(){
   await runM2();
 }
 async function renderContrib(){
+  // 跟隨 Mode 1 拉條的 bps，不再固定 +100 bps
   const pool=document.getElementById('contrib-token').value;
-  const d=await get('/api/contribution?pool='+pool+'&bps=100');
-  Plotly.newPlot('contrib-chart',[{x:d.rows.map(r=>r.bond_id), y:d.rows.map(r=>r.delta), type:'bar', name:'價值變動（元）', marker:{color:'#b03a2e'}}],{title:'Token '+pool+'　整體 +100 bps：每檔債券價值變動貢獻', xaxis:{title:'債券'}, yaxis:{title:'變動（元）'}, margin:{t:40}}, {responsive:true});
+  const d=await get('/api/contribution?pool='+pool+'&bps='+m1Bps);
+  document.getElementById('contrib-heading').textContent='貢獻分析（整體 '+fmtSignedBps(m1Bps)+'，跟隨 Mode 1 拉條）';
+  const maxRow=d.rows.reduce((a,b)=>Math.abs(b.delta)>Math.abs(a.delta)?b:a, d.rows[0]);
+  Plotly.newPlot('contrib-chart',[{x:d.rows.map(r=>r.bond_id), y:d.rows.map(r=>r.delta), type:'bar', name:'價值變動（元）', marker:{color: m1Bps>=0 ? '#b03a2e' : '#0e8a6d'}}],{title:'Token '+pool+'　整體 '+fmtSignedBps(m1Bps)+'：每檔債券價值變動貢獻', xaxis:{title:'債券'}, yaxis:{title:'變動（元）'}, margin:{t:40}}, {responsive:true});
   document.getElementById('contrib-table').innerHTML = table(['債券','基準價值','變動後價值','變動','變動率','佔總變動'],
     d.rows.map(r=>[r.bond_id,'$ '+fmt$(r.base_value),'$ '+fmt$(r.new_value),'$ '+fmt$(r.delta),fmtBpsPct(r.delta_pct),r.share_pct.toFixed(1)+'%'])) +
-    `<p class="muted">合計變動 $ ${fmt$(d.total_delta)}（${fmtBpsPct(d.total_delta_pct)}）。影響最大的是 ${d.rows[0].bond_id}，佔 ${d.rows[0].share_pct.toFixed(1)}%。</p>`;
+    (d.total_delta===0
+      ? `<p class="muted">目前 bps 為 0，整體利率不變，各債券價值無變動。</p>`
+      : `<p class="muted">合計變動 $ ${fmt$(d.total_delta)}（${fmtBpsPct(d.total_delta_pct)}）。影響最大的是 ${maxRow.bond_id}，佔 ${maxRow.share_pct.toFixed(1)}%。</p>`);
 }
 // ---- 第五章 5.5：兩種估值方法比較（Duration 近似法 vs 現金流重新折現法） ----
 // 資料來源：5.4.2_5.5 Excel「組合壓力測試結果」「壓力測試圖表」。
@@ -274,8 +279,9 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   // 拉條：-200 至 +200 bps，每 25 bps 一格；拖動即時更新（Docker 版防抖後打 API）
   const m1Slider=document.getElementById('m1-slider');
   const runM1Debounced=debounce(runM1, 150);
-  m1Slider.addEventListener('input',()=>{ m1Bps=parseInt(m1Slider.value,10); document.getElementById('m1-bps-label').textContent=fmtSignedBps(m1Bps); runM1Debounced(); });
-  m1Slider.addEventListener('change',()=>{ m1Bps=parseInt(m1Slider.value,10); document.getElementById('m1-bps-label').textContent=fmtSignedBps(m1Bps); runM1(); });
+  const renderContribDebounced=debounce(renderContrib, 150);
+  m1Slider.addEventListener('input',()=>{ m1Bps=parseInt(m1Slider.value,10); document.getElementById('m1-bps-label').textContent=fmtSignedBps(m1Bps); runM1Debounced(); renderContribDebounced(); });
+  m1Slider.addEventListener('change',()=>{ m1Bps=parseInt(m1Slider.value,10); document.getElementById('m1-bps-label').textContent=fmtSignedBps(m1Bps); runM1(); renderContrib(); });
   document.getElementById('m1-token').onchange=runM1;
   const m2Slider=document.getElementById('m2-slider');
   const runM2Debounced=debounce(runM2, 150);
