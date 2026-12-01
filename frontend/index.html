@@ -61,17 +61,23 @@
     <div class="card"><h3>Mode 1　整體利率情境</h3>
       <div class="controls">
         <label>Token <select id="m1-token"><option value="A">Token A</option><option value="B">Token B</option></select></label>
-        <span id="m1-chips"></span>
+        <label class="slider-wrap">利率變動 <b id="m1-bps-label">+100 bps</b>
+          <input id="m1-slider" type="range" min="-200" max="200" step="25" value="100">
+          <span class="slider-ticks"><span>-200</span><span>-100</span><span>0</span><span>+100</span><span>+200</span></span>
+        </label>
       </div>
       <div id="m1-result"></div>
     </div>
     <div class="card" style="margin-top:14px"><h3>Mode 2　個別債券折現率衝擊情境</h3>
-      <p class="muted">只調一檔底層債券的折現率，其餘不變。報告中應稱「個別債券折現率衝擊情境」，不是票面利率變動（固定利率債券的票面利率通常不隨市場利率改變）。點 bps 快選或自行輸入數值，結果與敏感度曲線即時更新；下方圖表顯示只調該債券時，每單位 Token NAV 隨折現率變動的 Full Repricing 曲線。</p>
+      <p class="muted">只調一檔底層債券的折現率，其餘不變。報告中應稱「個別債券折現率衝擊情境」，不是票面利率變動（固定利率債券的票面利率通常不隨市場利率改變）。拖拉條或自行輸入數值（-200 至 +200 bps，每 25 bps 一格），結果與敏感度曲線即時更新；下方圖表顯示只調該債券時，每單位 Token NAV 隨折現率變動的 Full Repricing 曲線。</p>
       <div class="controls">
         <label>Token <select id="m2-token"><option value="A">Token A</option><option value="B">Token B</option></select></label>
         <label>債券 <select id="m2-bond"></select></label>
-        <label>變動 <input id="m2-bps" type="number" value="100" step="50" style="width:110px"> bps</label>
-        <span id="m2-chips"></span>
+        <label class="slider-wrap">折現率變動 <b id="m2-bps-label">+100 bps</b>
+          <input id="m2-slider" type="range" min="-200" max="200" step="25" value="100">
+          <span class="slider-ticks"><span>-200</span><span>-100</span><span>0</span><span>+100</span><span>+200</span></span>
+        </label>
+        <label>或輸入 <input id="m2-bps" type="number" value="100" step="25" min="-200" max="200" style="width:110px"> bps</label>
         <button class="btn" id="m2-run">執行</button>
       </div>
       <div id="m2-result"></div>
