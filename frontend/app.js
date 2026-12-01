@@ -210,10 +210,10 @@ async function fillM2Bonds(){
   await runM2();
 }
 async function renderContrib(){
-  // 跟隨 Mode 1 拉條的 bps，不再固定 +100 bps
+  // 數據隨 Mode 1 的 bps 變動，不再固定 +100 bps
   const pool=document.getElementById('contrib-token').value;
   const d=await get('/api/contribution?pool='+pool+'&bps='+m1Bps);
-  document.getElementById('contrib-heading').textContent='貢獻分析（整體 '+fmtSignedBps(m1Bps)+'，跟隨 Mode 1 拉條）';
+  document.getElementById('contrib-heading').textContent='貢獻分析（整體 '+fmtSignedBps(m1Bps)+'，數據隨 Mode 1 變動）';
   const maxRow=d.rows.reduce((a,b)=>Math.abs(b.delta)>Math.abs(a.delta)?b:a, d.rows[0]);
   Plotly.newPlot('contrib-chart',[{x:d.rows.map(r=>r.bond_id), y:d.rows.map(r=>r.delta), type:'bar', name:'價值變動（元）', marker:{color: m1Bps>=0 ? '#b03a2e' : '#0e8a6d'}}],{title:'Token '+pool+'　整體 '+fmtSignedBps(m1Bps)+'：每檔債券價值變動貢獻', xaxis:{title:'債券'}, yaxis:{title:'變動（元）'}, margin:{t:40}}, {responsive:true});
   document.getElementById('contrib-table').innerHTML = table(['債券','基準價值','變動後價值','變動','變動率','佔總變動'],
