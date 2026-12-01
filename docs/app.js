@@ -61,6 +61,12 @@ function stressSingle(pool, bondId, bps){
     bond_modified_duration:bond.modified_duration,
     note:'ΔV_Pool = ΔV_債券；ΔNAV_Token = ΔV_債券 / Token Supply（10,000）'};
 }
+function singleSeries(pool, bondId){
+  return [-200,-100,-50,0,50,100,200].map(bps=>{
+    const d=stressSingle(pool, bondId, bps);
+    return {bps, token_nav:d.new_token_nav, delta_token_pct:d.delta_token_pct};
+  });
+}
 function contribution(pool, bps){
   const base=POOLS[pool], dy=bps/10000;
   const rows=BONDS.filter(b=>b.pool===pool).map(b=>{
@@ -207,12 +213,10 @@ function renderConc(){
       type:'bar', orientation:'h', name:'面額權重 %', marker:{color:'#0b5fa5'}}],
       {title:'Token '+sel.value+' 發行人曝險（面額權重）',
        xaxis:{title:'面額權重（%）', range:[0, Math.ceil(maxW*1.2)]},
-       // y 軸標題「發行人」改放 y 軸最上方、橫向由左至右顯示（Plotly 預設是直排、
-       // 緊貼刻度標籤），故 y 軸本身不設標題，改用 annotation 放在圖表左上方。
+       // y 軸不設標題：圖表左上方的「發行人」標註已依要求刪除，
+       // y 軸刻度本身就是發行人簡稱＋Bond ID。
        yaxis:{title:'', automargin:true, tickfont:{size:12}},
-       annotations:[{text:'發行人', x:0, y:1.03, xref:'paper', yref:'paper',
-         xanchor:'left', yanchor:'bottom', showarrow:false, font:{size:13}}],
-       margin:{t:60,l:170,r:30,b:50}, height:chartH}, {responsive:true});
+       margin:{t:40,l:170,r:30,b:50}, height:chartH}, {responsive:true});
     // 產業曝險環形圖：依 TWSE 產業別，由面額權重彙總的真實占比
     const indShares={};
     BONDS.filter(b=>b.pool===sel.value).forEach(b=>{ indShares[b.industry]=(indShares[b.industry]||0)+b.face_weight_in_pool; });
@@ -245,18 +249,35 @@ function runM2(){
   const bps=parseInt(document.getElementById('m2-bps').value||'100',10);
   if(!bond) return;
   const d=stressSingle(pool, bond, bps);
+  const b=BONDS_BY_ID[bond];
+  // Duration 一階近似（該債券，僅供對照）：−Modified Duration × dy × 基準債券價值
+  const dy=bps/10000;
+  const approxDelta=-d.bond_modified_duration*dy*d.base_bond_value;
+  const approxBondValue=d.base_bond_value+approxDelta;
+  const approxTokenNav=d.base_token_nav+approxDelta/10000;
   document.getElementById('m2-result').innerHTML =
-    `<div class="callout blue">傳導：${bond} 價值變動 <b>$ ${fmt$(d.delta_bond_value)}</b>（${fmtBpsPct(d.delta_bond_pct)}） → Asset Pool NAV 變動 <b>$ ${fmt$(d.delta_pool_nav)}</b> → 每單位 Token NAV 由 $ ${fmt$(d.base_token_nav)} 變為 <b>$ ${fmt$(d.new_token_nav)}</b>（${fmtBpsPct(d.delta_token_pct)}，每單位 ${fmt$(d.delta_token_nav)} 元）。<br>${d.note}</div>` +
+    `<div class="callout blue">傳導：${bond}（${b.issuer}，基準折現率 ${fmtPct(b.discount_rate)}，Modified Duration ${d.bond_modified_duration.toFixed(2)}）價值變動 <b>$ ${fmt$(d.delta_bond_value)}</b>（${fmtBpsPct(d.delta_bond_pct)}） → Asset Pool NAV 變動 <b>$ ${fmt$(d.delta_pool_nav)}</b> → 每單位 Token NAV 由 $ ${fmt$(d.base_token_nav)} 變為 <b>$ ${fmt$(d.new_token_nav)}</b>（${fmtBpsPct(d.delta_token_pct)}，每單位 ${fmt$(d.delta_token_nav)} 元）。<br>${d.note}</div>` +
     table(['','基準','變動後','變動'],
-    [[bond+' 價值','$ '+fmt$(d.base_bond_value),'$ '+fmt$(d.new_bond_value),'$ '+fmt$(d.delta_bond_value)],
+    [[bond+' 價值（Full Repricing）','$ '+fmt$(d.base_bond_value),'$ '+fmt$(d.new_bond_value),'$ '+fmt$(d.delta_bond_value)],
+     [bond+' 價值（Duration 一階近似，僅供對照）','$ '+fmt$(d.base_bond_value),'$ '+fmt$(approxBondValue),'$ '+fmt$(approxDelta)],
      ['Asset Pool NAV','$ '+fmt$(d.base_pool_nav),'$ '+fmt$(d.new_pool_nav),'$ '+fmt$(d.delta_pool_nav)],
-     ['每單位 Token NAV','$ '+fmt$(d.base_token_nav),'$ '+fmt$(d.new_token_nav),'$ '+fmt$(d.delta_token_nav)]]);
+     ['每單位 Token NAV','$ '+fmt$(d.base_token_nav),'$ '+fmt$(d.new_token_nav),'$ '+fmt$(d.delta_token_nav)],
+     ['每單位 Token NAV（Duration 近似，僅供對照）','$ '+fmt$(d.base_token_nav),'$ '+fmt$(approxTokenNav),'$ '+fmt$(approxDelta/10000)]]) +
+    `<p class="muted">Duration 近似法是一階線性近似、未納入凸性，bps 愈大與 Full Repricing 的差距愈大；上表以 Full Repricing 為準。</p>`;
+  // 敏感度曲線：只調該債券時，Token NAV 隨 bps 變化的 Full Repricing 結果
+  const pts=singleSeries(pool, bond);
+  Plotly.newPlot('m2-chart',[
+    {x:pts.map(p=>p.bps), y:pts.map(p=>p.token_nav), mode:'lines+markers', name:'每單位 Token NAV', marker:{color:'#0b5fa5'}},
+    {x:[bps], y:[d.new_token_nav], mode:'markers', marker:{size:13, color:'#b03a2e'}, name:'目前情境（'+bps+' bps）'}],
+    {title:bond+' 單獨衝擊：每單位 Token NAV 隨折現率變動（Full Repricing）',
+     xaxis:{title:'該債券折現率變動（bps）'}, yaxis:{title:'每單位 Token NAV（元）'}, margin:{t:40}}, {responsive:true});
 }
 function fillM2Bonds(){
   const pool=document.getElementById('m2-token').value;
   const sel=document.getElementById('m2-bond');
   sel.innerHTML=BONDS.filter(b=>b.pool===pool).map(b=>`<option value="${b.id}">${b.id}（面額 $ ${fmtInt(b.face)}）</option>`).join('');
   if(pool==='A') sel.value='BND011';
+  if(pool==='B') sel.value='BND020';
   runM2();
 }
 function renderContrib(){
@@ -324,8 +345,11 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   document.getElementById('m1-chips').innerHTML=[50,100,200].map(v=>`<button class="chip ${v===100?'active':''}" data-bps="${v}">+${v} bps</button>`).join('');
   document.querySelectorAll('#m1-chips .chip').forEach(c=>c.onclick=()=>{ m1Bps=parseInt(c.dataset.bps,10); document.querySelectorAll('#m1-chips .chip').forEach(x=>x.classList.toggle('active',x===c)); runM1(); });
   document.getElementById('m1-token').onchange=runM1;
+  document.getElementById('m2-chips').innerHTML=[-200,-100,-50,50,100,200].map(v=>`<button class="chip ${v===100?'active':''}" data-bps="${v}">${v>0?'+':''}${v} bps</button>`).join('');
+  document.querySelectorAll('#m2-chips .chip').forEach(c=>c.onclick=()=>{ document.getElementById('m2-bps').value=c.dataset.bps; document.querySelectorAll('#m2-chips .chip').forEach(x=>x.classList.toggle('active',x===c)); runM2(); });
   document.getElementById('m2-token').onchange=fillM2Bonds;
   document.getElementById('m2-bond').onchange=runM2;
+  document.getElementById('m2-bps').onchange=()=>{ const v=document.getElementById('m2-bps').value; document.querySelectorAll('#m2-chips .chip').forEach(x=>x.classList.toggle('active',x.dataset.bps===v)); runM2(); };
   document.getElementById('m2-run').onclick=runM2;
   document.getElementById('contrib-token').onchange=renderContrib;
   document.getElementById('methods-token').onchange=renderMethods;
