@@ -3,6 +3,12 @@ const fmtInt = n => new Intl.NumberFormat('zh-TW',{maximumFractionDigits:0}).for
 const fmtPct = (x,d=2) => (x*100).toFixed(d)+'%';
 const fmtBpsPct = x => x.toFixed(2)+'%';
 async function get(url){ const r=await fetch(url); if(!r.ok) throw new Error(url+' '+r.status); return r.json(); }
+// 發行人簡稱：完整名稱（如「國泰世華商業銀行股份有限公司」）太長，
+// 放在橫向長條圖的 y 軸會超出左邊界；軸標籤用簡稱，完整名稱放 hover 提示。
+function shortIssuer(name){
+  return name.replace('股份有限公司','').replace('臺灣化學纖維','台化').replace('商業銀行','商銀').replace('金融控股','金控')
+    .replace('綜合證券','證券').replace('臺灣','台');
+}
 let TOKENS=null, META=null;
 function nav(){
   document.querySelectorAll('nav button[data-page]').forEach(b=>b.onclick=()=>{
@@ -115,8 +121,21 @@ async function renderConc(){
     const c=await get('/api/concentration/'+sel.value);
     const t=await get('/api/tokens/'+sel.value);
     const byId={}; t.bonds.forEach(b=>{ byId[b.id]=b; });
-    // 發行人曝險橫向長條圖：按真實發行人名稱分組（每檔債券為不同發行人）
-    Plotly.newPlot('conc-chart',[{x:c.weights.map(w=>w.face_weight*100), y:c.weights.map(w=>byId[w.bond_id].issuer+'（'+w.bond_id+'）'), type:'bar', orientation:'h', name:'面額權重 %', marker:{color:'#0b5fa5'}}],{title:'Token '+sel.value+' 發行人曝險（面額權重）', xaxis:{title:'面額權重（%）'}, yaxis:{title:'發行人'}, margin:{t:40,l:230}}, {responsive:true});
+    // 發行人曝險橫向長條圖：按真實發行人名稱分組（每檔債券為不同發行人）。
+    // y 軸用發行人簡稱＋Bond ID（完整名稱放 hover 提示），並依債券檔數動態加高圖表，
+    // 避免長名稱超出左邊界、15 檔時標籤擠在一起。
+    const maxW=Math.max(...c.weights.map(w=>w.face_weight*100));
+    const chartH=c.weights.length*36+110;
+    document.getElementById('conc-chart').style.height=chartH+'px';
+    Plotly.newPlot('conc-chart',[{x:c.weights.map(w=>w.face_weight*100),
+      y:c.weights.map(w=>shortIssuer(byId[w.bond_id].issuer)+'（'+w.bond_id+'）'),
+      text:c.weights.map(w=>byId[w.bond_id].issuer),
+      hovertemplate:'%{text}<br>面額權重 %{x:.2f}%<extra></extra>',
+      type:'bar', orientation:'h', name:'面額權重 %', marker:{color:'#0b5fa5'}}],
+      {title:'Token '+sel.value+' 發行人曝險（面額權重）',
+       xaxis:{title:'面額權重（%）', range:[0, Math.ceil(maxW*1.2)]},
+       yaxis:{title:'發行人', automargin:true, tickfont:{size:12}},
+       margin:{t:40,l:170,r:30,b:50}, height:chartH}, {responsive:true});
     // 產業曝險環形圖：依 TWSE 產業別，由面額權重彙總的真實占比
     const indShares={};
     t.bonds.forEach(b=>{ indShares[b.industry]=(indShares[b.industry]||0)+b.face_weight_in_pool; });
