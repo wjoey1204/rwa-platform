@@ -92,7 +92,7 @@ function nav(){
     document.getElementById(b.dataset.page).classList.add('active');
     if(b.dataset.page==='p2'){ const s=document.getElementById('look-token'); renderLookGraph(s.value, BONDS.filter(x=>x.pool===s.value)); }
     if(b.dataset.page==='p3') renderConc();
-    if(b.dataset.page==='p4'){ runM1(); runM2(); renderContrib(); }
+    if(b.dataset.page==='p4'){ runM1(); runM2(); renderContrib(); renderMethods(); }
     if(b.dataset.page==='p5') renderCompare();
   });
 }
@@ -263,6 +263,33 @@ function renderContrib(){
     d.rows.map(r=>[r.bond_id,'$ '+fmt$(r.base_value),'$ '+fmt$(r.new_value),'$ '+fmt$(r.delta),fmtBpsPct(r.delta_pct),r.share_pct.toFixed(1)+'%'])) +
     `<p class="muted">合計變動 $ ${fmt$(d.total_delta)}（${fmtBpsPct(d.total_delta_pct)}）。影響最大的是 ${d.rows[0].bond_id}，佔 ${d.rows[0].share_pct.toFixed(1)}%。</p>`;
 }
+// ---- 第五章 5.5：兩種估值方法比較（Duration 近似法 vs 現金流重新折現法） ----
+// 資料來源：5.4.2_5.5 Excel「組合壓力測試結果」「壓力測試圖表」。
+// delta_pct_* 在此為百分點單位（如 -3.3187 表示 -3.3187%）。
+// 估值差異（萬元）不用四捨五入後的變動率相減（會在 0.01 萬元邊界上失真，
+// 如 A +200 會算成 108.74 而 Excel 為 108.75），改用未四捨五入的變動金額：
+// Duration 近似法變動金額 = −Modified Duration × dy × pool_nav；
+// 重新折現法變動金額 = 該情境 pool_nav − 基準 pool_nav；差取絕對值 ÷ 10000。
+function renderMethods(){
+  const pool=document.getElementById('methods-token').value;
+  const s=stressSeries(pool), base=POOLS[pool];
+  const at=bps=>s.points.find(p=>p.bps===bps);
+  document.getElementById('methods-table').innerHTML = table(['利率情境','Duration 近似法變動率','重新折現法變動率','估值差異（萬元）'],
+    [50,100,200].map(bps=>{
+      const p=at(bps);
+      const durDelta=-base.modified_duration*(bps/10000)*base.pool_nav;
+      const fullDelta=p.pool_nav-base.pool_nav;
+      const diffWan=Math.abs(durDelta-fullDelta)/10000;
+      return ['+'+bps+' bps', fmtBpsPct(p.delta_pct_duration), fmtBpsPct(p.delta_pct_full), diffWan.toFixed(2)];
+    }));
+  const sa=stressSeries('A'), sb=stressSeries('B');
+  Plotly.newPlot('methods-chart',[
+    {x:sa.points.map(p=>p.bps), y:sa.points.map(p=>p.delta_pct_duration), mode:'lines+markers', name:'Token A — Duration 近似法'},
+    {x:sa.points.map(p=>p.bps), y:sa.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token A — 現金流重新折現法'},
+    {x:sb.points.map(p=>p.bps), y:sb.points.map(p=>p.delta_pct_duration), mode:'lines+markers', name:'Token B — Duration 近似法'},
+    {x:sb.points.map(p=>p.bps), y:sb.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token B — 現金流重新折現法'}],
+    {title:'利率變動 vs Token NAV 變動率：Duration 近似法 vs 現金流重新折現法（第五章 5.5）', xaxis:{title:'利率變動（bps）'}, yaxis:{title:'Token NAV 變動率（%）'}, margin:{t:50}}, {responsive:true});
+}
 function renderCompare(){
   const a=POOLS.A, b=POOLS.B;
   const sa=stressSeries('A'), sb=stressSeries('B');
@@ -297,5 +324,6 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   document.getElementById('m2-bond').onchange=runM2;
   document.getElementById('m2-run').onclick=runM2;
   document.getElementById('contrib-token').onchange=renderContrib;
-  fillM2Bonds(); runM1(); renderContrib(); renderCompare();
+  document.getElementById('methods-token').onchange=renderMethods;
+  fillM2Bonds(); runM1(); renderContrib(); renderMethods(); renderCompare();
 });
