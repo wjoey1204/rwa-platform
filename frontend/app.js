@@ -1,0 +1,159 @@
+const fmt$ = n => new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2}).format(n);
+const fmtInt = n => new Intl.NumberFormat('zh-TW',{maximumFractionDigits:0}).format(n);
+const fmtPct = (x,d=2) => (x*100).toFixed(d)+'%';
+const fmtBpsPct = x => x.toFixed(2)+'%';
+async function get(url){ const r=await fetch(url); if(!r.ok) throw new Error(url+' '+r.status); return r.json(); }
+let TOKENS=null, META=null;
+function nav(){
+  document.querySelectorAll('nav button[data-page]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(b.dataset.page).classList.add('active');
+    if(b.dataset.page==='p3') renderConc();
+    if(b.dataset.page==='p4'){ runM1(); runM2(); renderContrib(); }
+    if(b.dataset.page==='p5') renderCompare();
+  });
+}
+function table(headers, rows){
+  return '<table><thead><tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+}
+async function renderOverview(){
+  const d=await get('/api/tokens'); TOKENS=d;
+  const p=d.pools;
+  document.getElementById('overview-cards').innerHTML = ['A','B'].map(k=>{
+    const x=p[k];
+    return `<div class="card"><h3>Token ${k}　<span class="pill">${x.type}</span></h3><div class="big">$ ${fmt$(x.token_nav)}</div>
+    <div class="muted">每單位理論 NAV（基準日 2026/11/13）</div>
+    <div class="kv"><span>Asset Pool NAV</span><b>$ ${fmt$(x.pool_nav)}</b></div>
+    <div class="kv"><span>底層債券</span><b>${x.bond_count} 檔</b></div>
+    <div class="kv"><span>總面額</span><b>$ ${fmtInt(x.face_total)}</b></div>
+    <div class="kv"><span>Token Supply</span><b>${fmtInt(x.token_supply)}</b></div>
+    <div class="kv"><span>發行人 HHI</span><b>${x.issuer_hhi.toFixed(4)}</b></div>
+    <div class="kv"><span>產業 HHI</span><b>${x.industry_hhi.toFixed(4)}</b></div>
+    <div class="kv"><span>Modified Duration</span><b>${x.modified_duration.toFixed(2)}</b></div></div>`;
+  }).join('');
+  document.getElementById('overview-table').innerHTML = table(
+    ['項目','Token A','Token B'],
+    [['資產池類型',p.A.type,p.B.type],['底層債券數量','5 檔','15 檔'],
+     ['持有總面額','$ 100,000,000','$ 100,000,000'],
+     ['Asset Pool NAV','$ '+fmt$(p.A.pool_nav),'$ '+fmt$(p.B.pool_nav)],
+     ['每單位 Token NAV','$ '+fmt$(p.A.token_nav),'$ '+fmt$(p.B.token_nav)],
+     ['相對面額溢價',fmtPct(p.A.premium_vs_face),fmtPct(p.B.premium_vs_face)],
+     ['發行人 HHI',p.A.issuer_hhi.toFixed(4),p.B.issuer_hhi.toFixed(4)],
+     ['產業 HHI',p.A.industry_hhi.toFixed(4),p.B.industry_hhi.toFixed(4)],
+     ['Macaulay Duration',p.A.macaulay_duration.toFixed(2),p.B.macaulay_duration.toFixed(2)],
+     ['Modified Duration',p.A.modified_duration.toFixed(2),p.B.modified_duration.toFixed(2)]]);
+}
+async function renderLook(){
+  const sel=document.getElementById('look-token');
+  const load=async()=>{
+    const d=await get('/api/tokens/'+sel.value);
+    const rows=d.bonds.map(b=>`<tr class="clickable" data-bond="${b.id}"><td>${b.id}</td><td>${fmtPct(b.coupon)}</td><td>${b.maturity_date}</td><td>$ ${fmtInt(b.face)}</td><td>${fmtPct(b.face_weight_in_pool)}</td><td>${fmtPct(b.discount_rate)}</td><td>$ ${fmt$(b.valuation)}</td><td>${b.price_per_100.toFixed(2)}</td><td>${b.modified_duration.toFixed(2)}</td></tr>`);
+    document.getElementById('look-table').innerHTML = '<table><thead><tr><th>Bond ID</th><th>票面利率</th><th>到期日</th><th>持有面額</th><th>面額權重</th><th>基準折現率</th><th>基準價值</th><th>每百元價格</th><th>Mod. Duration</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+    document.querySelectorAll('#look-table tr.clickable').forEach(tr=>tr.onclick=()=>showBond(tr.dataset.bond));
+    if(d.bonds.length) showBond(d.bonds[0].id);
+  };
+  sel.onchange=load; await load();
+}
+async function showBond(id){
+  const d=await get('/api/bonds/'+id); const b=d.bond;
+  document.querySelectorAll('#look-table tr').forEach(tr=>tr.classList.toggle('selected', tr.dataset.bond===id));
+  document.getElementById('bond-detail').innerHTML = `<h3>${b.id}　明細</h3>
+    <div class="kv"><span>所屬資產池</span><b>Token ${b.pool}（${b.pool==='A'?'集中型':'分散型'}）</b></div>
+    <div class="kv"><span>發行日／到期日</span><b>${b.issue_date} ／ ${b.maturity_date}</b></div>
+    <div class="kv"><span>票面利率／基準折現率</span><b>${fmtPct(b.coupon)} ／ ${fmtPct(b.discount_rate)}</b></div>
+    <div class="kv"><span>持有面額／基準價值</span><b>$ ${fmtInt(b.face)} ／ $ ${fmt$(b.valuation)}</b></div>
+    <div class="kv"><span>每百元價格／未來期數</span><b>${b.price_per_100.toFixed(2)} ／ ${b.future_periods} 期</b></div>
+    <div class="kv"><span>Macaulay／Modified Duration</span><b>${b.macaulay_duration.toFixed(2)} ／ ${b.modified_duration.toFixed(2)}</b></div>
+    <div class="kv"><span>TDCC 條款來源</span><b><a href="${b.tdcc_url}" target="_blank" rel="noopener">開啟 TDCC 文件</a></b></div>
+    <div style="margin-top:10px">`+ table(['付款日','期初本金','票息','還本','現金流','τ（年）','現值 PV'],
+      d.cashflows.map(c=>[c.payment_date,'$ '+fmtInt(c.balance_before),'$ '+fmt$(c.interest),'$ '+fmtInt(c.principal),'$ '+fmt$(c.cashflow),c.tau.toFixed(4),'$ '+fmt$(c.pv)])) + `</div>`;
+  Plotly.newPlot('bond-chart',[{x:d.cashflows.map(c=>c.payment_date), y:d.cashflows.map(c=>c.pv), type:'bar', name:'每期現值 PV', marker:{color:'#0b5fa5'}}],{title:b.id+' 每期現金流現值', xaxis:{title:'付款日'}, yaxis:{title:'現值（元）'}, margin:{t:40}}, {responsive:true});
+}
+async function renderConc(){
+  const d=await get('/api/tokens'); const p=d.pools;
+  document.getElementById('hhi-cards').innerHTML = ['A','B'].map(k=>`<div class="card"><h3>Token ${k}</h3>
+    <div class="kv"><span>發行人 HHI</span><b>${p[k].issuer_hhi.toFixed(4)}</b></div>
+    <div class="kv"><span>產業 HHI</span><b>${p[k].industry_hhi.toFixed(4)}</b></div>
+    <div class="kv"><span>面額權重 HHI</span><b>${p[k].bond_weight_hhi_face.toFixed(4)}</b></div>
+    <div class="muted">${k==='A'?'發行人相對集中，產業集中於單一產業。':'發行人相對分散，產業分布於多個產業。'}</div></div>`).join('');
+  const sel=document.getElementById('conc-token');
+  const load=async()=>{
+    const c=await get('/api/concentration/'+sel.value);
+    Plotly.newPlot('conc-chart',[{x:c.weights.map(w=>w.bond_id), y:c.weights.map(w=>w.face_weight*100), type:'bar', name:'面額權重 %', marker:{color:'#0b5fa5'}}],{title:'Token '+sel.value+' 個別債券面額權重', xaxis:{title:'債券'}, yaxis:{title:'權重（%）'}, margin:{t:40}}, {responsive:true});
+    document.getElementById('conc-table').innerHTML = table(['債券','持有面額','面額權重','估值','估值權重'],
+      c.weights.map(w=>[w.bond_id,'$ '+fmtInt(w.face),fmtPct(w.face_weight),'$ '+fmt$(w.valuation),fmtPct(w.value_weight)]));
+  };
+  sel.onchange=load; await load();
+}
+let m1Bps=100;
+async function runM1(){
+  const pool=document.getElementById('m1-token').value;
+  const d=await get(`/api/stress?pool=${pool}&mode=overall&bps=${m1Bps}`);
+  const cls=d.delta_pct<0?'neg':'pos';
+  document.getElementById('m1-result').innerHTML = table(['','基準','變動後（+'+m1Bps+' bps）','變動'],
+    [['Asset Pool NAV','$ '+fmt$(d.base_pool_nav),'$ '+fmt$(d.new_pool_nav),'<span class="'+cls+'">$ '+fmt$(d.delta_pool_nav)+'</span>'],
+     ['每單位 Token NAV','$ '+fmt$(d.base_token_nav),'$ '+fmt$(d.new_token_nav),'<span class="'+cls+'">$ '+fmt$(d.delta_token_nav)+'</span>'],
+     ['Token NAV 變動率','—','—','<span class="'+cls+'">'+fmtBpsPct(d.delta_pct)+'</span>'],
+     ['Duration 一階近似','—','—',fmtBpsPct(d.duration_approx_pct)+'（僅供對照）']]) +
+    `<p class="muted">Modified Duration ${d.modified_duration.toFixed(2)}；Full Repricing 與 Duration 近似的差距來自凸性，bps 愈大差距愈明顯。</p>`;
+}
+async function runM2(){
+  const pool=document.getElementById('m2-token').value;
+  const bond=document.getElementById('m2-bond').value;
+  const bps=parseInt(document.getElementById('m2-bps').value||'100',10);
+  if(!bond) return;
+  const d=await get(`/api/stress?pool=${pool}&mode=single&bond_id=${bond}&bps=${bps}`);
+  document.getElementById('m2-result').innerHTML =
+    `<div class="callout blue">傳導：${bond} 價值變動 <b>$ ${fmt$(d.delta_bond_value)}</b>（${fmtBpsPct(d.delta_bond_pct)}） → Asset Pool NAV 變動 <b>$ ${fmt$(d.delta_pool_nav)}</b> → 每單位 Token NAV 由 $ ${fmt$(d.base_token_nav)} 變為 <b>$ ${fmt$(d.new_token_nav)}</b>（${fmtBpsPct(d.delta_token_pct)}，每單位 ${fmt$(d.delta_token_nav)} 元）。<br>${d.note}</div>` +
+    table(['','基準','變動後','變動'],
+    [[bond+' 價值','$ '+fmt$(d.base_bond_value),'$ '+fmt$(d.new_bond_value),'$ '+fmt$(d.delta_bond_value)],
+     ['Asset Pool NAV','$ '+fmt$(d.base_pool_nav),'$ '+fmt$(d.new_pool_nav),'$ '+fmt$(d.delta_pool_nav)],
+     ['每單位 Token NAV','$ '+fmt$(d.base_token_nav),'$ '+fmt$(d.new_token_nav),'$ '+fmt$(d.delta_token_nav)]]);
+}
+async function fillM2Bonds(){
+  const pool=document.getElementById('m2-token').value;
+  const d=await get('/api/tokens/'+pool);
+  const sel=document.getElementById('m2-bond');
+  sel.innerHTML=d.bonds.map(b=>`<option value="${b.id}">${b.id}（面額 $ ${fmtInt(b.face)}）</option>`).join('');
+  if(pool==='A') sel.value='BND011';
+  await runM2();
+}
+async function renderContrib(){
+  const pool=document.getElementById('contrib-token').value;
+  const d=await get('/api/contribution?pool='+pool+'&bps=100');
+  Plotly.newPlot('contrib-chart',[{x:d.rows.map(r=>r.bond_id), y:d.rows.map(r=>r.delta), type:'bar', name:'價值變動（元）', marker:{color:'#b03a2e'}}],{title:'Token '+pool+'　整體 +100 bps：每檔債券價值變動貢獻', xaxis:{title:'債券'}, yaxis:{title:'變動（元）'}, margin:{t:40}}, {responsive:true});
+  document.getElementById('contrib-table').innerHTML = table(['債券','基準價值','變動後價值','變動','變動率','佔總變動'],
+    d.rows.map(r=>[r.bond_id,'$ '+fmt$(r.base_value),'$ '+fmt$(r.new_value),'$ '+fmt$(r.delta),fmtBpsPct(r.delta_pct),r.share_pct.toFixed(1)+'%'])) +
+    `<p class="muted">合計變動 $ ${fmt$(d.total_delta)}（${fmtBpsPct(d.total_delta_pct)}）。影響最大的是 ${d.rows[0].bond_id}，佔 ${d.rows[0].share_pct.toFixed(1)}%。</p>`;
+}
+async function renderCompare(){
+  const d=await get('/api/compare'); const a=d.pools.A, b=d.pools.B;
+  document.getElementById('compare-table').innerHTML = table(['項目','Token A','Token B'],
+    [['資產池類型',a.type,b.type],['底層債券數量','5 檔','15 檔'],['持有總面額','$ 100,000,000','$ 100,000,000'],
+     ['基準 Token NAV','$ '+fmt$(a.token_nav),'$ '+fmt$(b.token_nav)],
+     ['發行人 HHI',a.issuer_hhi.toFixed(4),b.issuer_hhi.toFixed(4)],
+     ['產業 HHI',a.industry_hhi.toFixed(4),b.industry_hhi.toFixed(4)],
+     ['Modified Duration',a.modified_duration.toFixed(2),b.modified_duration.toFixed(2)],
+     ['+50 bps Token NAV 變動率',fmtBpsPct(d.series.A.points.find(p=>p.bps===50).delta_pct_full),fmtBpsPct(d.series.B.points.find(p=>p.bps===50).delta_pct_full)],
+     ['+100 bps Token NAV 變動率',fmtBpsPct(d.series.A.points.find(p=>p.bps===100).delta_pct_full),fmtBpsPct(d.series.B.points.find(p=>p.bps===100).delta_pct_full)],
+     ['+200 bps Token NAV 變動率',fmtBpsPct(d.series.A.points.find(p=>p.bps===200).delta_pct_full),fmtBpsPct(d.series.B.points.find(p=>p.bps===200).delta_pct_full)]]);
+  Plotly.newPlot('compare-chart',[
+    {x:d.series.A.points.map(p=>p.bps), y:d.series.A.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token A（Full Repricing）'},
+    {x:d.series.B.points.map(p=>p.bps), y:d.series.B.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token B（Full Repricing）'}],
+    {title:'利率變動 vs Token NAV 變動率（Full Repricing，真實資料重算）', xaxis:{title:'利率變動（bps）'}, yaxis:{title:'Token NAV 變動率（%）'}, margin:{t:40}}, {responsive:true});
+}
+document.addEventListener('DOMContentLoaded', async ()=>{
+  nav();
+  try{ META=await get('/api/meta'); }catch(e){ console.error(e); }
+  await renderOverview(); await renderLook(); await renderConc();
+  document.getElementById('m1-chips').innerHTML=[50,100,200].map(v=>`<button class="chip ${v===100?'active':''}" data-bps="${v}">+${v} bps</button>`).join('');
+  document.querySelectorAll('#m1-chips .chip').forEach(c=>c.onclick=()=>{ m1Bps=parseInt(c.dataset.bps,10); document.querySelectorAll('#m1-chips .chip').forEach(x=>x.classList.toggle('active',x===c)); runM1(); });
+  document.getElementById('m1-token').onchange=runM1;
+  document.getElementById('m2-token').onchange=fillM2Bonds;
+  document.getElementById('m2-bond').onchange=runM2;
+  document.getElementById('m2-run').onclick=runM2;
+  document.getElementById('contrib-token').onchange=renderContrib;
+  await fillM2Bonds(); await runM1(); await renderContrib(); await renderCompare();
+});
