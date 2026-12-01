@@ -57,7 +57,7 @@
 
   <section id="p4" class="page">
     <h2>Page 4　利率壓力測試</h2>
-    <p class="sub">最重要、最值得 Demo 的功能。全部採 Full Repricing 重算每筆現金流，Duration 一階近似只並列對照。注意：先前對話中 BND011 的 −60 萬元範例是「假設個別債券估值 2,000 萬元、Duration 3」的示意，本平台以下數字改用 5.4.2 真實資料重算。</p>
+    <p class="sub">最重要、最值得 Demo 的功能。全部採 Full Repricing 重算每筆現金流，Duration 一階近似只並列對照。注意：先前對話中 BND011 的 −60 萬元範例是「假設個別債券估值 2,000 萬元、Duration 3」的示意，本平台以下數字改用 5.4.2 真實資料重算。兩種估值方法的系統比較見下方「兩種估值方法比較」，資料來源為第五章 5.5 利率情境壓力測試（5.4.2_5.5 Excel）。</p>
     <div class="card"><h3>Mode 1　整體利率情境</h3>
       <div class="controls">
         <label>Token <select id="m1-token"><option value="A">Token A</option><option value="B">Token B</option></select></label>
@@ -80,6 +80,12 @@
       <div class="chart"><div id="contrib-chart" style="height:360px"></div></div>
       <div id="contrib-table"></div>
     </div>
+    <div class="card" style="margin-top:14px"><h3>兩種估值方法比較（Duration 近似法 vs 現金流重新折現法）</h3>
+      <p class="muted">資料來源：第五章 5.5 利率情境壓力測試（5.4.2_5.5 Excel：Duration 壓力測試、重新折現結果、組合壓力測試結果、壓力測試圖表）。Duration 近似法是一階線性近似、未納入凸性，bps 愈大誤差愈大；重新折現法可反映非線性關係，但不代表真實市場成交價格；僅衡量市場基準利率變動，不納入信用利差、違約、流動性。</p>
+      <div class="controls"><label>Token <select id="methods-token"><option value="A">Token A</option><option value="B">Token B</option></select></label></div>
+      <div id="methods-table"></div>
+      <div class="chart"><div id="methods-chart" style="height:420px"></div></div>
+    </div>
   </section>
 
   <section id="p5" class="page">
@@ -91,7 +97,7 @@
     <div class="callout">結論：Token A 的 Modified Duration 為 6.64，高於 Token B 的 4.96；整體利率上升 100 bps 時，A 的 Token NAV 跌 6.37%，B 跌 4.78%（Full Repricing）。集中度風險與利率風險是兩種不同的風險。</div>
     <div class="card"><h3>期末 Demo 建議流程</h3><p class="muted" style="line-height:1.9">首頁介紹兩種 Token → 點 Token A 看背後 5 檔債券並點一檔看明細 → 看集中度（HHI 差異）→ 整體利率壓力測試 +100 bps → 個別債券壓力測試（只調 BND011）→ 看貢獻分析（哪檔影響最大）→ 比較 Token A 與 B。</p></div>
   </section>
-  <footer>資料與方法：5.4.2 Excel；基準日 2026/11/13；折現率為 5.4.1 線性插值；估值為逐期現金流折現；Duration 由現值加權計算。BND018 因剩餘年期低於最短公債，折現率取最低殖利率，未外推。平台不含交易、錢包、智能合約功能。</footer>
+  <footer>資料與方法：5.4.2 Excel；基準日 2026/11/13；折現率為 5.4.1 線性插值；估值為逐期現金流折現；Duration 由現值加權計算；第五章 5.5 兩種估值方法比較（Duration 近似法 vs 現金流重新折現法，5.4.2_5.5 Excel）。BND018 因剩餘年期低於最短公債，折現率取最低殖利率，未外推。平台不含交易、錢包、智能合約功能。</footer>
 </main>
 </div>
 <script src="app.js"></script>
