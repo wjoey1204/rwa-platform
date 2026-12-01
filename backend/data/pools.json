@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "project": "RWA 債券資產池資訊穿透與金融風險分析平台",
+    "benchmark_date": "2026-11-13",
+    "source": "5.4.2 Excel：第四章表4-2、4-3；TDCC 發行辦法；TPEx 2026/11/13 公債 YTM；5.4.1 線性插值折現率；5.4.2 逐期現金流折現",
+    "notes": [
+      "HHI 發行人／產業數值來自第五章 5.3，非 5.4.2 Excel 直接計算；發行人 HHI 與面額權重 HHI 在本模型中數值一致（每檔債券為不同發行人）。",
+      "BND018 剩餘年期 1.79 年低於最短公債 1.933 年，折現率直接取最低殖利率 1.5525%，未外推。",
+      "忽略信用利差、假日順延、逐張取整、稅費；屬研究模型估值，非市場價。",
+      "組合 B 每檔 6,666,666.67 元為比例化持有部位。",
+      "Modified Duration 由 5.4.2 現金流現值加權計算：Macaulay = Σ(τ×PV)/V，Modified = Macaulay/(1+y)；資產池 Duration 為估值加權。"
+    ],
+    "gov_yields": [
+      {
+        "code": "A15204",
+        "remaining_years": 1.933,
+        "ytm": 0.015525,
+        "original_years": 2,
+        "source": "https://www.tpex.org.tw/"
+      },
+      {
+        "code": "A15108",
+        "remaining_years": 4.808,
+        "ytm": 0.0171,
+        "original_years": 5,
+        "source": "https://www.tpex.org.tw/"
+      },
+      {
+        "code": "A15109R",
+        "remaining_years": 9.955,
+        "ytm": 0.0193,
+        "original_years": 10,
+        "source": "https://www.tpex.org.tw/"
+      },
+      {
+        "code": "A15107",
+        "remaining_years": 19.704,
+        "ytm": 0.021159,
+        "original_years": 20,
+        "source": "https://www.tpex.org.tw/"
+      },
+      {
+        "code": "A15105",
+        "remaining_years": 29.541,
+        "ytm": 0.01886,
+        "original_years": 30,
+        "source": "https://www.tpex.org.tw/"
+      }
+    ]
+  },
+  "pools": {
+    "A": {
+      "pool_id": "POOL-A",
+      "pool": "A",
+      "token_id": "RWA-TOKEN-A",
+      "type": "集中型資產池",
+      "bond_count": 5,
+      "face_total": 100000000,
+      "pool_nav": 103901205.24,
+      "token_supply": 10000,
+      "token_nav": 10390.12,
+      "premium_vs_face": 0.039012,
+      "issuer_hhi": 0.265,
+      "industry_hhi": 1.0,
+      "bond_weight_hhi_face": 0.265,
+      "macaulay_duration": 6.759305,
+      "modified_duration": 6.637422,
+      "bond_ids": [
+        "BND011",
+        "BND012",
+        "BND013",
+        "BND014",
+        "BND015"
+      ]
+    },
+    "B": {
+      "pool_id": "POOL-B",
+      "pool": "B",
+      "token_id": "RWA-TOKEN-B",
+      "type": "分散型資產池",
+      "bond_count": 15,
+      "face_total": 100000000.0,
+      "pool_nav": 102206262.46,
+      "token_supply": 10000,
+      "token_nav": 10220.63,
+      "premium_vs_face": 0.022063,
+      "issuer_hhi": 0.0667,
+      "industry_hhi": 0.28,
+      "bond_weight_hhi_face": 0.066667,
+      "macaulay_duration": 5.047186,
+      "modified_duration": 4.958334,
+      "bond_ids": [
+        "BND001",
+        "BND002",
+        "BND003",
+        "BND004",
+        "BND005",
+        "BND006",
+        "BND007",
+        "BND008",
+        "BND009",
+        "BND010",
+        "BND016",
+        "BND017",
+        "BND018",
+        "BND019",
+        "BND020"
+      ]
+    }
+  }
+}
