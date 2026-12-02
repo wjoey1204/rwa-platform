@@ -27,15 +27,15 @@ ISSUER_HHI = {"A": 0.2650, "B": 0.0667}
 INDUSTRY_HHI = {"A": 1.0000, "B": 0.2800}
 
 # 發行人名稱與產業別：取自各債券之 TDCC 條款文件（bonds.json 的 tdcc_url），
-# 產業依 TWSE 產業別歸類。5.4.2 Excel 本身未列發行人名稱與產業別。
-# 注意：依此分類由面額權重算出的 Pool B 產業 HHI 為 0.2711，與第五章 5.3
-# 的 0.2800 有差距（歸類口徑不同，例如台塑石化歸入塑膠工業或能源業）；
-# 平台顯示的產業 HHI 仍採 5.3 之值，並加註說明，見 docs/app.js。
+# 產業依證交所產業別；MOPS 原始分類無法反映本質者，依主要營業項目歸類
+# （正式專題 4.2）：台塑石化（BND004）歸入油電燃氣業、遠東投資（BND002）
+# 歸入一般投資業。依此分類由面額權重算出的 Pool B 產業 HHI 為 0.2800，
+# 與第五章 5.3 一致（(7/15)²+(3/15)²+5×(1/15)²=63/225）。
 ISSUER_INFO = {
     "BND001": ("台灣電力股份有限公司", "油電燃氣"),
-    "BND002": ("遠鼎投資股份有限公司", "其他"),
+    "BND002": ("遠鼎投資股份有限公司", "一般投資"),
     "BND003": ("臺灣化學纖維股份有限公司", "塑膠工業"),
-    "BND004": ("台塑石化股份有限公司", "塑膠工業"),
+    "BND004": ("台塑石化股份有限公司", "油電燃氣"),
     "BND005": ("中國信託金融控股股份有限公司", "金融保險"),
     "BND006": ("富邦綜合證券股份有限公司", "金融保險"),
     "BND007": ("南亞科技股份有限公司", "半導體"),
@@ -53,15 +53,68 @@ ISSUER_INFO = {
     "BND019": ("遠東國際商業銀行股份有限公司", "金融保險"),
     "BND020": ("板信商業銀行股份有限公司", "金融保險"),
 }
-# 信用評等（僅收錄已查證者）：BND005 twAA-、BND017 twAA+，皆為中華信評，
-# 見 Taiwan Ratings 2024-09-24 評等確認（中信金控與中信銀評等獲確認；展望「穩定」）
-# 及其 TDCC 條款文件。BND004、BND008 的 TDCC 文件未載明評等，其 Taiwan Ratings
-# 頁面亦無法讀取，故不收錄評等，不臆測。
+# 信用評等：取自正式專題附錄 A（表 A-1、A-2），評等對象皆為發行人，
+# 另 BND015 同時有債券評等 twA-。14 檔有評等，6 檔未查得公開評等資料
+# （BND001、002、003、007、009、010），未查得者不收錄、不臆測。
+# 評等日期為附錄所載日期；無日期者該欄位留空。BND004、BND008 的評等
+# 來自中華信評（原先 TDCC 文件未載、網站無法讀取，後由附錄 A 查得）。
 CREDIT_RATING = {
-    "BND005": {"credit_rating": "twAA-", "credit_rating_agency": "中華信用評等",
+    "BND004": {"credit_rating": "twAA-（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2026-10-19",
+               "credit_rating_url": "https://www.taiwanratings.com/portal/front/memberProfile?ratingId=6042"},
+    "BND005": {"credit_rating": "twAA-（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2026-09-24",
                "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com"},
-    "BND017": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
+    "BND006": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2025-11-28"},
+    "BND008": {"credit_rating": "twAA-（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2025-04-24",
+               "credit_rating_url": "https://www.taiwanratings.com/portal/front/memberProfile?ratingId=5926"},
+    "BND011": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2024-10-29"},
+    "BND012": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等"},
+    "BND013": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等"},
+    "BND014": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2024-10-16"},
+    "BND015": {"credit_rating": "twA+", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2024-03-07", "credit_rating_bond": "twA-"},
+    "BND016": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2025-12-18"},
+    "BND017": {"credit_rating": "twAA+（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2026-09-24",
                "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com"},
+    "BND018": {"credit_rating": "twA+", "credit_rating_agency": "中華信用評等",
+               "credit_rating_date": "2025-01-17"},
+    "BND019": {"credit_rating": "A+(twn)", "credit_rating_agency": "惠譽信評"},
+    "BND020": {"credit_rating": "A-(twn) / F1(twn)", "credit_rating_agency": "惠譽信評",
+               "credit_rating_date": "2026-06-06"},
+}
+
+# 原始代碼、ISIN、清償順位與還本方式：取自正式專題附錄 A（表 A-1、A-2）。
+# 清償順位：BND001–010 為無擔保普通公司債；金融債依附錄所載主／一般／次順位。
+# 還本方式：分期還本 4 檔（BND003、004 第 9、10 年各 50%；BND007 第 4、5 年
+# 各 50%；BND009 第 9、10 年各 50%），其餘 16 檔到期一次還本。
+BOND_META = {
+    "BND001": {"original_code": "B903AI", "isin": "TW000B903AI5", "seniority": "普通（無擔保）", "repayment": "到期一次還本"},
+    "BND002": {"original_code": "B92366", "isin": "TW000B923663", "seniority": "普通（無擔保）", "repayment": "到期一次還本"},
+    "BND003": {"original_code": "B702AV", "isin": "TW000B702AV4", "seniority": "普通（無擔保）", "repayment": "分期還本（第 9、10 年各還本 50%）"},
+    "BND004": {"original_code": "B712FZ", "isin": "TW000B712FZ3", "seniority": "普通（無擔保）", "repayment": "分期還本（第 9、10 年各還本 50%）"},
+    "BND005": {"original_code": "B95468", "isin": "TW000B954684", "seniority": "普通（無擔保）", "repayment": "到期一次還本"},
+    "BND006": {"original_code": "B93922", "isin": "TW000B939222", "seniority": "普通（無擔保）", "repayment": "到期一次還本"},
+    "BND007": {"original_code": "B68125", "isin": "TW000B681253", "seniority": "普通（無擔保）", "repayment": "分期還本（第 4、5 年各還本 50%）"},
+    "BND008": {"original_code": "B801AW", "isin": "TW000B801AW2", "seniority": "普通（無擔保）", "repayment": "到期一次還本"},
+    "BND009": {"original_code": "B718BU", "isin": "TW000B718BU0", "seniority": "普通（無擔保）", "repayment": "分期還本（第 9、10 年各還本 50%）"},
+    "BND010": {"original_code": "B94665", "isin": "TW000B946656", "seniority": "普通（無擔保）", "repayment": "到期一次還本"},
+    "BND011": {"original_code": "G179C7", "isin": "TW000G179C71", "seniority": "次順位", "repayment": "到期一次還本"},
+    "BND012": {"original_code": "G107CM", "isin": "TW000G107CM6", "seniority": "主順位", "repayment": "到期一次還本"},
+    "BND013": {"original_code": "G102BL", "isin": "TW000G102BL1", "seniority": "一般順位", "repayment": "到期一次還本"},
+    "BND014": {"original_code": "G159AB", "isin": "TW000G159AB4", "seniority": "一般順位", "repayment": "到期一次還本"},
+    "BND015": {"original_code": "G11664", "isin": "TW000G116644", "seniority": "次順位", "repayment": "到期一次還本"},
+    "BND016": {"original_code": "G12743", "isin": "TW000G127435", "seniority": "主順位", "repayment": "到期一次還本"},
+    "BND017": {"original_code": "G11488", "isin": "TW000G114888", "seniority": "主順位", "repayment": "到期一次還本"},
+    "BND018": {"original_code": "G10924", "isin": "TW000G109243", "seniority": "一般順位", "repayment": "到期一次還本"},
+    "BND019": {"original_code": "G139AP", "isin": "TW000G139AP6", "seniority": "次順位", "repayment": "到期一次還本"},
+    "BND020": {"original_code": "G12529", "isin": "TW000G125298", "seniority": "次順位", "repayment": "到期一次還本"},
 }
 
 
@@ -120,6 +173,7 @@ def main(excel_path: str) -> None:
             "macaulay_duration": round(mac, 6), "modified_duration": round(mod, 6),
             "face_weight_in_pool": r[5] / 100_000_000,
         }
+        bond.update(BOND_META.get(bid, {}))
         bond.update(CREDIT_RATING.get(bid, {}))
         bonds.append(bond)
     bonds.sort(key=lambda x: x["id"])
