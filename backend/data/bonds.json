@@ -18,13 +18,17 @@
     "future_periods": 4,
     "macaulay_duration": 3.353108,
     "modified_duration": 3.299129,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B903AI",
+    "isin": "TW000B903AI5",
+    "seniority": "普通（無擔保）",
+    "repayment": "到期一次還本"
   },
   {
     "id": "BND002",
     "pool": "B",
     "issuer": "遠鼎投資股份有限公司",
-    "industry": "其他",
+    "industry": "一般投資",
     "issuer_source": "TDCC 條款文件",
     "issue_date": "2026-11-12",
     "maturity_date": "2029-11-12",
@@ -39,7 +43,11 @@
     "future_periods": 3,
     "macaulay_duration": 2.924383,
     "modified_duration": 2.87802,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B92366",
+    "isin": "TW000B923663",
+    "seniority": "普通（無擔保）",
+    "repayment": "到期一次還本"
   },
   {
     "id": "BND003",
@@ -60,13 +68,17 @@
     "future_periods": 9,
     "macaulay_duration": 7.823103,
     "modified_duration": 7.678308,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B702AV",
+    "isin": "TW000B702AV4",
+    "seniority": "普通（無擔保）",
+    "repayment": "分期還本（第 9、10 年各還本 50%）"
   },
   {
     "id": "BND004",
     "pool": "B",
     "issuer": "台塑石化股份有限公司",
-    "industry": "塑膠工業",
+    "industry": "油電燃氣",
     "issuer_source": "TDCC 條款文件",
     "issue_date": "2020-08-06",
     "maturity_date": "2030-08-06",
@@ -81,7 +93,15 @@
     "future_periods": 4,
     "macaulay_duration": 3.198295,
     "modified_duration": 3.14635,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B712FZ",
+    "isin": "TW000B712FZ3",
+    "seniority": "普通（無擔保）",
+    "repayment": "分期還本（第 9、10 年各還本 50%）",
+    "credit_rating": "twAA-（長期）/ twA-1+（短期）",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2026-10-19",
+    "credit_rating_url": "https://www.taiwanratings.com/portal/front/memberProfile?ratingId=6042"
   },
   {
     "id": "BND005",
@@ -96,16 +116,21 @@
     "remaining_years_ch4": 5.8,
     "discount_rate": 0.0175240139887313,
     "tdcc_url": "https://m.tdcc.com.tw/tcdata/tc11/a9489.pdf",
-    "credit_rating": "twAA-",
-    "credit_rating_agency": "中華信用評等",
-    "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com",
     "valuation": 6790057.3179849265,
     "price_per_100": 101.85085976977388,
     "premium_vs_face": 0.018508597697738827,
     "future_periods": 6,
     "macaulay_duration": 5.521192,
     "modified_duration": 5.426105,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B95468",
+    "isin": "TW000B954684",
+    "seniority": "普通（無擔保）",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA-（長期）/ twA-1+（短期）",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2026-09-24",
+    "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com"
   },
   {
     "id": "BND006",
@@ -126,7 +151,14 @@
     "future_periods": 5,
     "macaulay_duration": 4.635912,
     "modified_duration": 4.55791,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B93922",
+    "isin": "TW000B939222",
+    "seniority": "普通（無擔保）",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA+",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2025-11-28"
   },
   {
     "id": "BND007",
@@ -147,7 +179,11 @@
     "future_periods": 3,
     "macaulay_duration": 1.877138,
     "modified_duration": 1.847965,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B68125",
+    "isin": "TW000B681253",
+    "seniority": "普通（無擔保）",
+    "repayment": "分期還本（第 4、5 年各還本 50%）"
   },
   {
     "id": "BND008",
@@ -168,7 +204,15 @@
     "future_periods": 7,
     "macaulay_duration": 5.789394,
     "modified_duration": 5.688851,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B801AW",
+    "isin": "TW000B801AW2",
+    "seniority": "普通（無擔保）",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA-（長期）/ twA-1+（短期）",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2025-04-24",
+    "credit_rating_url": "https://www.taiwanratings.com/portal/front/memberProfile?ratingId=5926"
   },
   {
     "id": "BND009",
@@ -189,7 +233,11 @@
     "future_periods": 10,
     "macaulay_duration": 8.659861,
     "modified_duration": 8.495835,
-    "face_weight_in_pool": 0.0666666666666667
+    "face_weight_in_pool": 0.0666666666666667,
+    "original_code": "B718BU",
+    "isin": "TW000B718BU0",
+    "seniority": "普通（無擔保）",
+    "repayment": "分期還本（第 9、10 年各還本 50%）"
   },
   {
     "id": "BND010",
@@ -210,7 +258,11 @@
     "future_periods": 5,
     "macaulay_duration": 4.288706,
     "modified_duration": 4.217393,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "B94665",
+    "isin": "TW000B946656",
+    "seniority": "普通（無擔保）",
+    "repayment": "到期一次還本"
   },
   {
     "id": "BND011",
@@ -231,7 +283,14 @@
     "future_periods": 9,
     "macaulay_duration": 7.849922,
     "modified_duration": 7.705665,
-    "face_weight_in_pool": 0.4
+    "face_weight_in_pool": 0.4,
+    "original_code": "G179C7",
+    "isin": "TW000G179C71",
+    "seniority": "次順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA+",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2024-10-29"
   },
   {
     "id": "BND012",
@@ -252,7 +311,13 @@
     "future_periods": 9,
     "macaulay_duration": 7.685741,
     "modified_duration": 7.545262,
-    "face_weight_in_pool": 0.25
+    "face_weight_in_pool": 0.25,
+    "original_code": "G107CM",
+    "isin": "TW000G107CM6",
+    "seniority": "主順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA+",
+    "credit_rating_agency": "中華信用評等"
   },
   {
     "id": "BND013",
@@ -273,7 +338,13 @@
     "future_periods": 5,
     "macaulay_duration": 4.575655,
     "modified_duration": 4.498795,
-    "face_weight_in_pool": 0.15
+    "face_weight_in_pool": 0.15,
+    "original_code": "G102BL",
+    "isin": "TW000G102BL1",
+    "seniority": "一般順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA+",
+    "credit_rating_agency": "中華信用評等"
   },
   {
     "id": "BND014",
@@ -294,7 +365,14 @@
     "future_periods": 4,
     "macaulay_duration": 3.265356,
     "modified_duration": 3.212946,
-    "face_weight_in_pool": 0.1
+    "face_weight_in_pool": 0.1,
+    "original_code": "G159AB",
+    "isin": "TW000G159AB4",
+    "seniority": "一般順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA+",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2024-10-16"
   },
   {
     "id": "BND015",
@@ -315,7 +393,15 @@
     "future_periods": 8,
     "macaulay_duration": 6.751988,
     "modified_duration": 6.631024,
-    "face_weight_in_pool": 0.1
+    "face_weight_in_pool": 0.1,
+    "original_code": "G11664",
+    "isin": "TW000G116644",
+    "seniority": "次順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twA+",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2024-03-07",
+    "credit_rating_bond": "twA-"
   },
   {
     "id": "BND016",
@@ -336,7 +422,14 @@
     "future_periods": 3,
     "macaulay_duration": 2.54247,
     "modified_duration": 2.502714,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "G12743",
+    "isin": "TW000G127435",
+    "seniority": "主順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA+",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2025-12-18"
   },
   {
     "id": "BND017",
@@ -351,16 +444,21 @@
     "remaining_years_ch4": 9.58,
     "discount_rate": 0.019139712453856615,
     "tdcc_url": "https://m.tdcc.com.tw/tcdata/tc11/a9794.pdf",
-    "credit_rating": "twAA+",
-    "credit_rating_agency": "中華信用評等",
-    "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com",
     "valuation": 6801731.588630045,
     "price_per_100": 102.02597382945066,
     "premium_vs_face": 0.02025973829450667,
     "future_periods": 10,
     "macaulay_duration": 8.734597,
     "modified_duration": 8.570559,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "G11488",
+    "isin": "TW000G114888",
+    "seniority": "主順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twAA+（長期）/ twA-1+（短期）",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2026-09-24",
+    "credit_rating_url": "https://www.taiwanratings.com/portal/front/viewMemberProfileArticle/31739?utm_source=chatgpt.com"
   },
   {
     "id": "BND018",
@@ -381,7 +479,14 @@
     "future_periods": 2,
     "macaulay_duration": 1.776832,
     "modified_duration": 1.749668,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "G10924",
+    "isin": "TW000G109243",
+    "seniority": "一般順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "twA+",
+    "credit_rating_agency": "中華信用評等",
+    "credit_rating_date": "2025-01-17"
   },
   {
     "id": "BND019",
@@ -402,7 +507,13 @@
     "future_periods": 6,
     "macaulay_duration": 5.524135,
     "modified_duration": 5.428883,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "G139AP",
+    "isin": "TW000G139AP6",
+    "seniority": "次順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "A+(twn)",
+    "credit_rating_agency": "惠譽信評"
   },
   {
     "id": "BND020",
@@ -423,6 +534,13 @@
     "future_periods": 10,
     "macaulay_duration": 8.598453,
     "modified_duration": 8.436406,
-    "face_weight_in_pool": 0.06666666666666667
+    "face_weight_in_pool": 0.06666666666666667,
+    "original_code": "G12529",
+    "isin": "TW000G125298",
+    "seniority": "次順位",
+    "repayment": "到期一次還本",
+    "credit_rating": "A-(twn) / F1(twn)",
+    "credit_rating_agency": "惠譽信評",
+    "credit_rating_date": "2026-06-06"
   }
 ]
