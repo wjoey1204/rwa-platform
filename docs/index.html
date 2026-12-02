@@ -39,7 +39,7 @@
     <div class="chart"><div id="look-graph" style="height:360px"></div></div>
     <p class="muted">關係圖：左側為 Token 節點，右側為其底層債券；每條線代表一檔債券屬於該資產池。</p>
     <div id="look-table"></div>
-    <p class="muted" style="margin-top:10px">註：發行人名稱與產業別來自各債券之 TDCC 條款文件（產業依 TWSE 產業別歸類）；每檔債券為不同發行人，發行人 HHI 與面額權重 HHI 一致。BND005、BND017 的信用評等見債券明細（中華信評）。</p>
+    <p class="muted" style="margin-top:10px">註：發行人名稱與產業別來自各債券之 TDCC 條款文件；產業依證交所產業別，MOPS 原始分類無法反映本質者依主要營業項目歸類（台塑石化歸入油電燃氣業，遠東投資歸入一般投資業）。每檔債券為不同發行人，發行人 HHI 與面額權重 HHI 一致。信用評等 14 檔有評等、6 檔未查得（BND001、002、003、007、009、010），見債券明細；原始代碼、ISIN、清償順位與還本方式見正式專題附錄 A。</p>
     <div class="card" id="bond-detail" style="margin-top:14px"><h3>債券明細</h3><p class="muted">請先點上方表格任一債券。</p></div>
     <div class="chart"><div id="bond-chart" style="height:340px"></div></div>
   </section>
@@ -111,6 +111,6 @@
   <footer>資料與方法：5.4.2 Excel；基準日 2026/11/13；折現率為 5.4.1 線性插值；估值為逐期現金流折現；Duration 由現值加權計算；第五章 5.5 兩種估值方法比較（Duration 近似法 vs 現金流重新折現法，5.4.2_5.5 Excel）。BND018 因剩餘年期低於最短公債，折現率取最低殖利率，未外推。平台不含交易、錢包、智能合約功能。</footer>
 </main>
 </div>
-<script src="app.js?v=20261202-2"></script>
+<script src="app.js?v=20261202-3"></script>
 </body>
 </html>
