@@ -173,7 +173,7 @@ function showBond(id){
     <div class="kv"><span>產業別</span><b>${b.industry}</b></div>
     <div class="kv"><span>原始代碼／ISIN</span><b>${b.original_code} ／ ${b.isin}</b></div>
     <div class="kv"><span>清償順位／還本方式</span><b>${b.seniority} ／ ${b.repayment}</b></div>
-    ${b.credit_rating?`<div class="kv"><span>信用評等</span><b>${b.credit_rating_url?`<a href="${b.credit_rating_url}" target="_blank" rel="noopener">${b.credit_rating}（${b.credit_rating_agency}）</a>`:`${b.credit_rating}（${b.credit_rating_agency}）`}${b.credit_rating_date?`（評等日期 ${b.credit_rating_date}）`:''}${b.credit_rating_bond?`；債券評等 ${b.credit_rating_bond}`:''}</b></div>`:`<div class="kv"><span>信用評等</span><b>未查得公開評等資料</b></div>`}
+    ${b.credit_rating?`<div class="kv"><span>信用評等</span><b>${b.credit_rating_url?`<a href="${b.credit_rating_url}" target="_blank" rel="noopener">${b.credit_rating}（${b.credit_rating_agency}）</a>`:`${b.credit_rating}（${b.credit_rating_agency}）`}${b.credit_rating_date?`（評等日期 ${b.credit_rating_date}）`:''}${b.credit_rating_bond?`；債券評等 ${b.credit_rating_bond}${b.credit_rating_bond_date?`（評等日期 ${b.credit_rating_bond_date}）`:''}`:''}</b></div>`:`<div class="kv"><span>信用評等</span><b>未查得公開評等資料</b></div>`}
     <div class="kv"><span>發行日／到期日</span><b>${b.issue_date} ／ ${b.maturity_date}</b></div>
     <div class="kv"><span>票面利率／基準折現率</span><b>${fmtPct(b.coupon)} ／ ${fmtPct(b.discount_rate)}</b></div>
     <div class="kv"><span>持有面額／基準價值</span><b>$ ${fmtInt(b.face)} ／ $ ${fmt$(b.valuation)}</b></div>
