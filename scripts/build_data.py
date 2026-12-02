@@ -58,8 +58,10 @@ ISSUER_INFO = {
 # （BND001、002、003、007、009、010），未查得者不收錄、不臆測。
 # 評等日期為附錄所載日期；無日期者該欄位留空。BND004、BND008 的評等
 # 來自中華信評（原先 TDCC 文件未載、網站無法讀取，後由附錄 A 查得）。
+# BND004 依文件表 4-2 與附錄 A-1 為 twAA（長期），無減號（與 BND005、
+# BND008 的 twAA- 不同）；BND015 債券評等 twA- 之日期 2024/04/22 見附錄。
 CREDIT_RATING = {
-    "BND004": {"credit_rating": "twAA-（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
+    "BND004": {"credit_rating": "twAA（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
                "credit_rating_date": "2026-10-19",
                "credit_rating_url": "https://www.taiwanratings.com/portal/front/memberProfile?ratingId=6042"},
     "BND005": {"credit_rating": "twAA-（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
@@ -77,7 +79,8 @@ CREDIT_RATING = {
     "BND014": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
                "credit_rating_date": "2024-10-16"},
     "BND015": {"credit_rating": "twA+", "credit_rating_agency": "中華信用評等",
-               "credit_rating_date": "2024-03-07", "credit_rating_bond": "twA-"},
+               "credit_rating_date": "2024-03-07", "credit_rating_bond": "twA-",
+               "credit_rating_bond_date": "2024-04-22"},
     "BND016": {"credit_rating": "twAA+", "credit_rating_agency": "中華信用評等",
                "credit_rating_date": "2025-12-18"},
     "BND017": {"credit_rating": "twAA+（長期）/ twA-1+（短期）", "credit_rating_agency": "中華信用評等",
