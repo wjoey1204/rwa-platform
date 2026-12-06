@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RWA 債券資產池資訊穿透與金融風險分析平台</title>
+<title>多資產池債券代幣化之價值傳導與金融風險分析平台</title>
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
 <div class="layout">
 <aside class="sidebar">
-  <h1>RWA 債券資產池資訊穿透與金融風險分析平台</h1>
+  <h1>多資產池債券代幣化之價值傳導與金融風險分析平台</h1>
   <p class="subtitle">RWA Asset Pool Risk Analytics Platform ｜ 研究基準日 2026/11/13 ｜ 研究模擬平台，非交易所，不提供買賣、錢包或鏈上交易功能</p>
   <nav>
     <button data-page="p1" class="active">Page 1　Token 總覽<small>Token Overview</small></button>
     <button data-page="p2">Page 2　底層資產穿透<small>Asset Look-through</small></button>
     <button data-page="p3">Page 3　集中度分析<small>Concentration Analysis</small></button>
     <button data-page="p4">Page 4　利率壓力測試<small>Interest Rate Stress Testing</small></button>
-    <button data-page="p5">Page 5　Token 比較<small>Token Comparison</small></button>
+    <button data-page="p5">Page 5　投資人組合<small>Investor Portfolio</small></button>
   </nav>
   <div class="note">資料來源：5.4.2 Excel（第四章、TDCC、TPEx 2026/11/13）；HHI 來自第五章 5.3；Duration 由現金流現值加權計算。忽略信用利差、假日順延、逐張取整與稅費，屬研究模型估值，非市場價。</div>
 </aside>
@@ -25,9 +25,17 @@
   <section id="p1" class="page active">
     <h2>Page 1　Token 總覽</h2>
     <p class="sub">20 檔債券組成兩個資產池，對應兩種 Token。兩池總面額同為 1 億元，但配置不同，估值與利率敏感度也不同。</p>
+    <div class="card"><h3>Token 發行量參數調整（第三章 F1 設計彈性）</h3>
+      <p class="muted">資產池總價值不變時，改變模擬發行單位數，每單位 Token NAV 隨之變化。預設 10,000 單位；切換僅為展示發行量參數彈性，資產池 NAV 與各債券價值不變，全站每單位 Token NAV 即時連動。</p>
+      <div class="controls">
+        <button class="chip supply-btn" data-supply="1000">1,000 單位</button>
+        <button class="chip supply-btn active" data-supply="10000">10,000 單位（預設）</button>
+        <button class="chip supply-btn" data-supply="100000">100,000 單位</button>
+      </div>
+    </div>
     <div class="cards" id="overview-cards"></div>
     <div class="card"><h3>比較表</h3><div id="overview-table"></div></div>
-    <div class="callout blue">Token NAV = Asset Pool NAV ÷ Token Supply（10,000）。Token A 每單位 10,390.12 元，Token B 每單位 10,220.63 元。</div>
+    <div class="callout blue" id="nav-callout">Token NAV = Asset Pool NAV ÷ Token Supply（10,000）。Token A 每單位 10,390.12 元，Token B 每單位 10,220.63 元。</div>
   </section>
 
   <section id="p2" class="page">
@@ -54,7 +62,7 @@
     <div class="chart"><h3>HHI 比較</h3><div id="conc-hhi-chart" style="height:360px"></div></div>
     <div id="conc-table"></div>
     <div class="chart"><h3>前三大曝險（面額權重）</h3><div id="conc-top3"></div></div>
-    <div class="chart"><h3>期限分布（依剩餘年期，面額權重）</h3><div id="conc-maturity-chart" style="height:340px"></div><div id="conc-maturity-table"></div><p class="muted">剩餘年期以基準日 2026/11/13 起算（到期日 − 基準日）÷ 365；分組為 2 年以下、2–5 年、5–8 年、8 年以上。</p></div>
+    <div class="chart"><h3>期限分布（依剩餘年期，面額權重）</h3><div id="conc-maturity-chart" style="height:340px"></div><div id="conc-maturity-table"></div><p class="muted">剩餘年期以基準日 2026/11/13 起算（到期日 − 基準日）÷ 365；分組為 2 年以下、2–5 年、5–8 年、8 年以上。</p><p class="muted" id="conc-maturity-note"></p></div>
   </section>
 
   <section id="p4" class="page">
@@ -100,17 +108,31 @@
   </section>
 
   <section id="p5" class="page">
-    <h2>Page 5　Token 比較</h2>
-    <p class="sub">即使總面額相同，因債券配置、剩餘年期、票面利率及現金流結構不同，兩 Token 對利率的敏感程度可能不同。</p>
-    <div id="compare-table"></div>
-    <div class="chart"><div id="compare-chart" style="height:420px"></div></div>
-    <p class="muted">折線圖數值為 Full Repricing 真實資料重算（非假設示意）。</p>
-    <div class="callout">結論：Token A 的 Modified Duration 為 6.64，高於 Token B 的 4.96；整體利率上升 100 bps 時，A 的 Token NAV 跌 6.37%，B 跌 4.78%（Full Repricing）。集中度風險與利率風險是兩種不同的風險。</div>
-    <div class="card"><h3>期末 Demo 建議流程</h3><p class="muted" style="line-height:1.9">首頁介紹兩種 Token → 點 Token A 看背後 5 檔債券並點一檔看明細 → 看集中度（HHI 差異）→ 整體利率壓力測試 +100 bps → 個別債券壓力測試（只調 BND011）→ 看貢獻分析（哪檔影響最大）→ 比較 Token A 與 B。</p></div>
+    <h2>Page 5　投資人跨 Token 組合</h2>
+    <p class="sub">第三章 F5（延伸功能）：模擬同時持有 Token A 與 Token B，系統依各 Token 的按比例經濟權益向下穿透至所有底層債券，重新彙整投資人整體持有價值、合併後的發行人與產業曝險、整合集中度及整體利率敏感度，呈現跨 Token 持有情境下的共同底層風險。比較 Token A 與 Token B 本身的差異見 Page 1 比較表。</p>
+    <div class="card"><h3>模擬持有數量</h3>
+      <p class="muted" id="pf-supply-note"></p>
+      <div class="controls">
+        <label>持有 Token A <input id="pf-qty-a" type="number" value="100" min="0" max="1000000" step="1" style="width:130px"> 單位</label>
+        <label>持有 Token B <input id="pf-qty-b" type="number" value="100" min="0" max="1000000" step="1" style="width:130px"> 單位</label>
+        <button class="chip pf-preset" data-a="100" data-b="100">各 100 單位</button>
+        <button class="chip pf-preset" data-a="500" data-b="500">各 500 單位</button>
+        <button class="chip pf-preset" data-a="1000" data-b="0">只持有 A 1,000</button>
+        <button class="chip pf-preset" data-a="0" data-b="1000">只持有 B 1,000</button>
+      </div>
+    </div>
+    <div class="cards" id="pf-summary"></div>
+    <div class="chart"><h3>合併發行人曝險（面額權重）</h3><div id="pf-issuer-chart" style="height:380px"></div></div>
+    <div id="pf-issuer-table"></div>
+    <div class="chart"><h3>合併產業曝險（環形圖）</h3><div id="pf-industry-chart" style="height:360px"></div><div id="pf-industry-note"></div></div>
+    <div class="chart"><h3>合併前三大曝險（面額權重）</h3><div id="pf-top3"></div></div>
+    <div class="chart"><h3>利率壓力測試（整體利率平行上移）</h3><div id="pf-stress-table"></div></div>
+    <div class="callout" id="pf-insight"></div>
+    <div class="card"><h3>期末 Demo 建議流程</h3><p class="muted" style="line-height:1.9">首頁介紹兩種 Token → 點 Token A 看背後 5 檔債券並點一檔看明細 → 看集中度（HHI 差異）→ 整體利率壓力測試 +100 bps → 個別債券壓力測試（只調 BND011）→ 看貢獻分析（哪檔影響最大）→ 模擬投資人組合（各持 100 單位）→ 看合併曝險與跨 Token 共同風險。</p></div>
   </section>
   <footer>資料與方法：5.4.2 Excel；基準日 2026/11/13；折現率為 5.4.1 線性插值；估值為逐期現金流折現；Duration 由現值加權計算；第五章 5.5 兩種估值方法比較（Duration 近似法 vs 現金流重新折現法，5.4.2_5.5 Excel）。BND018 因剩餘年期低於最短公債，折現率取最低殖利率，未外推。平台不含交易、錢包、智能合約功能。</footer>
 </main>
 </div>
-<script src="app.js?v=20261202-4"></script>
+<script src="app.js?v=20261206-2"></script>
 </body>
 </html>
