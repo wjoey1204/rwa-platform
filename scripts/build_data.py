@@ -189,7 +189,7 @@ def main(excel_path: str) -> None:
         mac = sum(b["valuation"] * b["macaulay_duration"] for b in bs) / total
         mod = sum(b["valuation"] * b["modified_duration"] for b in bs) / total
         pools[pool] = {
-            "pool_id": f"POOL-{pool}", "pool": pool, "token_id": f"RWA-TOKEN-{pool}",
+            "pool_id": f"POOL-{pool}", "pool": pool, "token_id": f"TKN-{pool}",
             "type": "集中型資產池" if pool == "A" else "分散型資產池",
             "bond_count": len(bs), "face_total": face, "pool_nav": round(total, 2),
             "token_supply": 10000, "token_nav": round(total / 10000, 2),
@@ -200,7 +200,7 @@ def main(excel_path: str) -> None:
             "bond_ids": [b["id"] for b in bs],
         }
     meta = {
-        "project": "RWA 債券資產池資訊穿透與金融風險分析平台",
+        "project": "多資產池債券代幣化之價值傳導與金融風險分析平台",
         "benchmark_date": "2026-11-13",
         "source": "5.4.2 Excel：第四章表4-2、4-3；TDCC 發行辦法；TPEx 2026/11/13 公債 YTM；5.4.1 線性插值折現率；5.4.2 逐期現金流折現",
         "notes": [
