@@ -59,8 +59,19 @@ def pool_value(pool: str, dy: float = 0.0, single_bond: str | None = None) -> fl
     return total
 
 
-def stress_overall(pool: str, bps: int) -> dict:
+def _eff_supply(base: dict, supply: int | None) -> int:
+    """每單位 Token NAV 採用的發行量。預設用 pools.json 的 token_supply（10,000，
+    第二章 2.4 基準假設）；第三章 F1 保留參數調整彈性時由呼叫端傳入。"""
+    if supply is None:
+        return base["token_supply"]
+    if supply <= 0:
+        raise ValueError("supply 必須為正整數")
+    return supply
+
+
+def stress_overall(pool: str, bps: int, supply: int | None = None) -> dict:
     base = POOLS[pool]
+    s = _eff_supply(base, supply)
     dy = bps / 10_000
     new_value = pool_value(pool, dy)
     mod = base["modified_duration"]
@@ -69,19 +80,20 @@ def stress_overall(pool: str, bps: int) -> dict:
         "mode": "overall",
         "bps": bps,
         "base_pool_nav": base["pool_nav"],
-        "base_token_nav": base["token_nav"],
+        "base_token_nav": round(base["pool_nav"] / s, 2),
         "new_pool_nav": round(new_value, 2),
-        "new_token_nav": round(new_value / base["token_supply"], 2),
+        "new_token_nav": round(new_value / s, 2),
         "delta_pool_nav": round(new_value - base["pool_nav"], 2),
-        "delta_token_nav": round((new_value - base["pool_nav"]) / base["token_supply"], 2),
+        "delta_token_nav": round((new_value - base["pool_nav"]) / s, 2),
         "delta_pct": round((new_value / base["pool_nav"] - 1) * 100, 4),
         "duration_approx_pct": round(-mod * dy * 100, 4),
         "modified_duration": mod,
     }
 
 
-def stress_single(pool: str, bond_id: str, bps: int) -> dict:
+def stress_single(pool: str, bond_id: str, bps: int, supply: int | None = None) -> dict:
     base = POOLS[pool]
+    s = _eff_supply(base, supply)
     bond = BONDS_BY_ID[bond_id]
     dy = bps / 10_000
     new_bond_value = bond_value(bond_id, dy)
@@ -97,13 +109,13 @@ def stress_single(pool: str, bond_id: str, bps: int) -> dict:
         "delta_bond_pct": round((new_bond_value / bond["valuation"] - 1) * 100, 4),
         "base_pool_nav": base["pool_nav"],
         "new_pool_nav": round(new_pool, 2),
-        "base_token_nav": base["token_nav"],
-        "new_token_nav": round(new_pool / base["token_supply"], 2),
+        "base_token_nav": round(base["pool_nav"] / s, 2),
+        "new_token_nav": round(new_pool / s, 2),
         "delta_pool_nav": round(new_pool - base["pool_nav"], 2),
-        "delta_token_nav": round((new_pool - base["pool_nav"]) / base["token_supply"], 2),
+        "delta_token_nav": round((new_pool - base["pool_nav"]) / s, 2),
         "delta_token_pct": round((new_pool / base["pool_nav"] - 1) * 100, 4),
         "bond_modified_duration": bond["modified_duration"],
-        "note": "ΔV_Pool = ΔV_債券；ΔNAV_Token = ΔV_債券 / Token Supply（10,000）",
+        "note": f"ΔV_Pool = ΔV_債券；ΔNAV_Token = ΔV_債券 / Token Supply（{s:,}）",
     }
 
 
@@ -139,8 +151,98 @@ def contribution(pool: str, bps: int) -> dict:
     }
 
 
-def stress_series(pool: str) -> dict:
+def portfolio(qty_a: int, qty_b: int, supply: int | None = None) -> dict:
+    """投資人跨 Token 組合（第三章 F5，Page 5 Investor Portfolio）。
+
+    持有份額 = 持有單位數 / Token Supply；每檔債券持有價值 = 份額 × 基準價值，
+    持有面額 = 份額 × 持有面額。發行人／產業曝險與 HHI 以持有面額權重彙總
+    （與 Page 3／第五章 5.2、5.3 口徑一致）；整體 Modified Duration 以持有
+    價值加權；壓力測試為 Full Repricing（Duration 近似並列對照）。
+    持有數量為 0 時總價值為 0，Duration 與 HHI 皆為 0。
+    """
+    s = _eff_supply(POOLS["A"], supply)
+    share = {"A": qty_a / s, "B": qty_b / s}
+    token_nav = {k: round(POOLS[k]["pool_nav"] / s, 2) for k in ("A", "B")}
+    # 各 Token 部位價值與總價值皆由底層債券穿透加總（第三章 F5），不用
+    # 「持有數量 × 四捨五入後的每單位 Token NAV」相乘，以免四捨五入誤差累積
+    #（100 單位時兩種算法差約 0.05 元）。
+    value = {"A": 0.0, "B": 0.0}
+    total_face = 0.0
+    dur_num = 0.0
+    issuer_rows: list[dict] = []
+    industry: dict[str, dict] = {}
+    for bond in BONDS:
+        sh = share[bond["pool"]]
+        hv = sh * bond["valuation"]
+        hf = sh * bond["face"]
+        value[bond["pool"]] += hv
+        total_face += hf
+        dur_num += hv * bond["modified_duration"]
+        issuer_rows.append({
+            "bond_id": bond["id"], "pool": bond["pool"], "issuer": bond["issuer"],
+            "industry": bond["industry"], "holding_face": round(hf, 2),
+            "holding_value": round(hv, 2),
+            "modified_duration": bond["modified_duration"],
+        })
+        agg = industry.setdefault(bond["industry"], {"bond_count": 0, "holding_face": 0.0, "holding_value": 0.0})
+        agg["bond_count"] += 1
+        agg["holding_face"] += hf
+        agg["holding_value"] += hv
+    total_face = round(total_face, 2)
+    value = {k: round(v, 2) for k, v in value.items()}
+    # 總價值取兩部位四捨五入後之和，使卡片上「A 部位＋B 部位＝總價值」精確成立
+    #（與未四捨五入原始加總相差至多 0.01 元）。
+    total_value = round(value["A"] + value["B"], 2)
+    for r in issuer_rows:
+        r["face_weight"] = round(r["holding_face"] / total_face, 6) if total_face else 0.0
+        r["value_weight"] = round(r["holding_value"] / total_value, 6) if total_value else 0.0
+    issuer_rows.sort(key=lambda r: (-r["face_weight"], -r["holding_value"], r["bond_id"]))
+    industry_rows = [
+        {"industry": k, "bond_count": v["bond_count"], "holding_face": round(v["holding_face"], 2),
+         "holding_value": round(v["holding_value"], 2),
+         "face_weight": round(v["holding_face"] / total_face, 6) if total_face else 0.0,
+         "value_weight": round(v["holding_value"] / total_value, 6) if total_value else 0.0}
+        for k, v in industry.items()
+    ]
+    industry_rows.sort(key=lambda r: (-r["face_weight"], -r["holding_value"], r["industry"]))
+    issuer_hhi = round(sum(r["face_weight"] ** 2 for r in issuer_rows), 4) if total_face else 0.0
+    industry_hhi = round(sum(r["face_weight"] ** 2 for r in industry_rows), 4) if total_face else 0.0
+    modified_duration = round(dur_num / total_value, 4) if total_value else 0.0
+    stress = []
+    for bps in (50, 100, 200):
+        dy = bps / 10_000
+        new_value = 0.0
+        for bond in BONDS:
+            new_value += share[bond["pool"]] * bond_value(bond["id"], dy)
+        new_value = round(new_value, 2)
+        # 變動金額由四捨五入後的顯示值相減，使表內「變動後－基準＝變動」精確成立
+        full_delta = round(new_value - total_value, 2)
+        dur_delta = round(-modified_duration * dy * total_value, 2)
+        stress.append({
+            "bps": bps, "new_value": new_value,
+            "full_delta": full_delta,
+            "full_delta_pct": round(full_delta / total_value * 100, 4) if total_value else 0.0,
+            "duration_delta": dur_delta,
+            "duration_delta_pct": round(-modified_duration * dy * 100, 4),
+        })
+    return {
+        "qty_a": qty_a, "qty_b": qty_b, "supply": s,
+        "pro_rata_a": round(share["A"] * 100, 6), "pro_rata_b": round(share["B"] * 100, 6),
+        "token_nav_a": token_nav["A"], "token_nav_b": token_nav["B"],
+        "value_a": value["A"], "value_b": value["B"],
+        "weight_a": round(value["A"] / total_value, 6) if total_value else 0.0,
+        "weight_b": round(value["B"] / total_value, 6) if total_value else 0.0,
+        "total_value": total_value, "total_face": total_face,
+        "modified_duration": modified_duration,
+        "issuer_hhi": issuer_hhi, "industry_hhi": industry_hhi,
+        "issuer_rows": issuer_rows, "industry_rows": industry_rows,
+        "stress": stress,
+    }
+
+
+def stress_series(pool: str, supply: int | None = None) -> dict:
     base = POOLS[pool]
+    s = _eff_supply(base, supply)
     points = []
     for bps in [-200, -100, -50, 0, 50, 100, 200]:
         dy = bps / 10_000
@@ -148,8 +250,8 @@ def stress_series(pool: str) -> dict:
         points.append({
             "bps": bps,
             "pool_nav": round(v, 2),
-            "token_nav": round(v / base["token_supply"], 2),
+            "token_nav": round(v / s, 2),
             "delta_pct_full": round((v / base["pool_nav"] - 1) * 100, 4),
             "delta_pct_duration": round(-base["modified_duration"] * dy * 100, 4),
         })
-    return {"pool": pool, "base_token_nav": base["token_nav"], "modified_duration": base["modified_duration"], "points": points}
+    return {"pool": pool, "base_token_nav": round(base["pool_nav"] / s, 2), "modified_duration": base["modified_duration"], "points": points}
