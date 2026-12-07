@@ -59,7 +59,7 @@ const expose = `
   get pools(){ return POOLS; },
   tokenNav, proRataStr, weightedAvgYears, setSupply,
   stressOverall, stressSingle, stressSeries, contribution,
-  renderOverview, renderConc, renderMethods, runM1,
+  renderOverview, renderConc, renderMethods, runM1, renderContrib, renderM2Summary,
   computePortfolio, renderPortfolio, parseQty,
 };`;
 vm.runInContext(src + expose, sandbox, { filename: 'docs/app.js' });
@@ -221,8 +221,8 @@ vm.runInContext(src + expose, sandbox, { filename: 'docs/app.js' });
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
     ok(html.includes('多資產池債券代幣化之價值傳導與金融風險分析平台'), f + ' 標題已改');
     ok(!html.includes('RWA 債券資產池資訊穿透與金融風險分析平台'), f + ' 無舊標題');
-    ok(html.includes('app.js?v=20261207-2'), f + ' script 版本參數已更新');
-    ok(!html.includes('app.js?v=20261207-1'), f + ' 無舊 script 版本參數');
+    ok(html.includes('app.js?v=20261207-3'), f + ' script 版本參數已更新');
+    ok(!html.includes('app.js?v=20261207-2'), f + ' 無舊 script 版本參數');
     ok(html.includes('supply-btn'), f + ' 有發行量切換按鈕');
     ok(html.includes('conc-maturity-note'), f + ' 有加權平均年期註解欄位');
     ok(html.includes('pf-qty-a'), f + ' 有投資人組合持有數量輸入');
@@ -245,6 +245,26 @@ vm.runInContext(src + expose, sandbox, { filename: 'docs/app.js' });
   eq(els['m1-token'].value, 'A', '改貢獻分析 Token → Mode 1 跟著切回 A');
   ok(els['contrib-table'].innerHTML.includes('BND011'), '貢獻分析切回 A 後顯示 BND011');
   ok(!els['contrib-table'].innerHTML.includes('BND020'), '貢獻分析切回 A 後不再顯示 BND020');
+
+  // 11. 新版 5.4.2_5.5：貢獻表每單位 Token 價值變動 + Mode 2 獨立衝擊彙整（+100 bps）
+  T.renderContrib();
+  ok(els['contrib-table'].innerHTML.includes('每單位 Token 價值變動'), '貢獻表有每單位 Token 價值變動欄');
+  ok(els['contrib-table'].innerHTML.includes('BND011'), '貢獻表有 BND011');
+  ok(els['contrib-table'].innerHTML.includes('-307.19'), '貢獻表 BND011 每單位變動 -307.19');
+  T.renderM2Summary();
+  ok(els['m2-summary'].innerHTML.includes('各檔債券獨立衝擊彙整（+100 bps）'), 'Mode 2 彙整表標題');
+  ok(els['m2-summary'].innerHTML.includes('10,082.93'), '彙整表 BND011 獨立衝擊後 NAV 10,082.93');
+  ok(els['m2-summary'].innerHTML.includes('-2.96%'), '彙整表 BND011 變動率 -2.96%');
+  els['m2-token'].value = 'B';
+  T.renderM2Summary();
+  ok(els['m2-summary'].innerHTML.includes('BND020'), '彙整表切到 B 有 BND020');
+  ok(els['m2-summary'].innerHTML.includes('10,161.63'), '彙整表切到 B：BND020 獨立衝擊後 NAV 10,161.63');
+  // 發行量連動：切 1,000 時每單位變動 ×10
+  els['m2-token'].value = 'A';
+  T.setSupply(1000);
+  T.renderM2Summary();
+  ok(els['m2-summary'].innerHTML.includes('-3,071.93'), '發行量 1,000：BND011 每單位變動 -3,071.93');
+  T.setSupply(10000);
 
   console.log('verify-20261206: ALL PASS');
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
