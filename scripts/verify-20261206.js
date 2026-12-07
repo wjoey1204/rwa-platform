@@ -221,7 +221,7 @@ vm.runInContext(src + expose, sandbox, { filename: 'docs/app.js' });
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
     ok(html.includes('多資產池債券代幣化之價值傳導與金融風險分析平台'), f + ' 標題已改');
     ok(!html.includes('RWA 債券資產池資訊穿透與金融風險分析平台'), f + ' 無舊標題');
-    ok(html.includes('app.js?v=20261206-2'), f + ' script 版本參數已更新');
+    ok(html.includes('app.js?v=20261207-1'), f + ' script 版本參數已更新');
     ok(!html.includes('app.js?v=20261206-1'), f + ' 無舊 script 版本參數');
     ok(html.includes('supply-btn'), f + ' 有發行量切換按鈕');
     ok(html.includes('conc-maturity-note'), f + ' 有加權平均年期註解欄位');
