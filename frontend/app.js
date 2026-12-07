@@ -172,7 +172,7 @@ async function renderConc(){
     const pool=p[sel.value];
     Plotly.newPlot('conc-industry-chart',[{values:indValues, labels:indLabels, type:'pie', hole:0.45, textinfo:'label+percent'}],{title:'Token '+sel.value+' 產業曝險（面額權重）', margin:{t:40}}, {responsive:true});
     document.getElementById('conc-industry-note').innerHTML =
-      `<p class="muted">依上圖面額權重計算之產業 HHI 為 ${indHhi.toFixed(4)}；第五章 5.3 產業 HHI 為 ${pool.industry_hhi.toFixed(4)}${Math.abs(indHhi-pool.industry_hhi)<0.00005?'（一致）':'，差異來自產業歸類口徑'}。產業分類依證交所產業別，MOPS 原始分類無法反映本質者依主要營業項目歸類（台塑石化歸入油電燃氣業，遠東投資歸入一般投資業）。</p>`;
+      `<p class="muted">依上圖面額權重計算之產業 HHI 為 ${indHhi.toFixed(4)}。</p>`;
     document.getElementById('conc-table').innerHTML = table(['債券','持有面額','面額權重','估值','估值權重'],
       c.weights.map(w=>[w.bond_id,'$ '+fmtInt(w.face),fmtPct(w.face_weight),'$ '+fmt$(w.valuation),fmtPct(w.value_weight)]));
     // 前三大曝險（面額權重；權重相同時以估值高者排序，面額權重以小數 4 位取整比較，避免浮點誤差亂序）
@@ -202,7 +202,7 @@ async function renderConc(){
     document.getElementById('conc-maturity-table').innerHTML = table(['剩餘年期','檔數','持有面額','面額權重'], bRows.map(r=>[r.label, r.n, '$ '+fmtInt(r.f), fmtPct(r.w)]));
     const wAvg=weightedAvgYears(t.bonds);
     document.getElementById('conc-maturity-note').textContent =
-      '加權平均剩餘到期年期（面額加權，第四章 4.4.3）：Token '+sel.value+' 約 '+wAvg.toFixed(1)+' 年。此數值僅為期限的粗略比較，並非存續期間（Modified Duration 為 '+pool.modified_duration.toFixed(2)+' 年）。';
+      '加權平均剩餘到期年期（面額加權）：Token '+sel.value+' 約 '+wAvg.toFixed(1)+' 年。此數值僅為期限的粗略比較，並非存續期間（Modified Duration 為 '+pool.modified_duration.toFixed(2)+' 年）。';
   };
   sel.onchange=load; await load();
 }
@@ -300,7 +300,7 @@ async function renderMethods(){
     {x:sa.points.map(p=>p.bps), y:sa.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token A — 現金流重新折現法'},
     {x:sb.points.map(p=>p.bps), y:sb.points.map(p=>p.delta_pct_duration), mode:'lines+markers', name:'Token B — Duration 近似法'},
     {x:sb.points.map(p=>p.bps), y:sb.points.map(p=>p.delta_pct_full), mode:'lines+markers', name:'Token B — 現金流重新折現法'}],
-    {title:'利率變動 vs Token NAV 變動率：Duration 近似法 vs 現金流重新折現法（第五章 5.5）', xaxis:{title:'利率變動（bps）'}, yaxis:{title:'Token NAV 變動率（%）'}, margin:{t:50}}, {responsive:true});
+    {title:'利率變動 vs Token NAV 變動率：Duration 近似法 vs 現金流重新折現法', xaxis:{title:'利率變動（bps）'}, yaxis:{title:'Token NAV 變動率（%）'}, margin:{t:50}}, {responsive:true});
 }
 // ---- Page 5 投資人跨 Token 組合（第三章 F5，延伸功能） ----
 // 計算在後端 /api/portfolio（與靜態版 docs/app.js 的 computePortfolio 口徑相同），
@@ -356,7 +356,7 @@ async function renderPortfolio(){
     labels:d.industry_rows.map(r=>r.industry), type:'pie', hole:0.45, textinfo:'label+percent'}],
     {title:'合併產業曝險（面額權重）', margin:{t:40}}, {responsive:true});
   document.getElementById('pf-industry-note').innerHTML =
-    `<p class="muted">依上圖面額權重計算之合併產業 HHI 為 ${d.industry_hhi.toFixed(4)}；合併發行人 HHI 為 ${d.issuer_hhi.toFixed(4)}。產業分類依證交所產業別，MOPS 原始分類無法反映本質者依主要營業項目歸類。</p>`;
+    `<p class="muted">依上圖面額權重計算之合併產業 HHI 為 ${d.industry_hhi.toFixed(4)}；合併發行人 HHI 為 ${d.issuer_hhi.toFixed(4)}。</p>`;
   // 合併前三大曝險
   const top3Iss=d.issuer_rows.slice(0,3);
   let cumTop=0;
