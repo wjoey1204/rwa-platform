@@ -151,6 +151,32 @@ def contribution(pool: str, bps: int) -> dict:
     }
 
 
+def mode2_summary(pool: str, supply: int | None = None) -> dict:
+    """各檔債券獨立衝擊彙整（+100 bps，見 5.4.2_5.5「損失貢獻彙整表」）。
+
+    每檔債券單獨折現率 +100 bps 的獨立衝擊結果，與 /api/stress?mode=single
+    單檔結果一致；每單位變動與衝擊後 NAV 隨發行量連動。
+    """
+    s = _eff_supply(POOLS[pool], supply)
+    total = stress_overall(pool, 100, s)["delta_pool_nav"]
+    rows = []
+    for bond in BONDS:
+        if bond["pool"] != pool:
+            continue
+        d = stress_single(pool, bond["id"], 100, s)
+        rows.append({
+            "bond_id": bond["id"],
+            "base_value": d["base_bond_value"],
+            "delta": d["delta_bond_value"],
+            "per_unit_delta": round(d["delta_bond_value"] / s, 2),
+            "share_pct": round(d["delta_bond_value"] / total * 100, 2) if total else 0.0,
+            "post_token_nav": d["new_token_nav"],
+            "post_delta_pct": d["delta_token_pct"],
+        })
+    rows.sort(key=lambda r: abs(r["delta"]), reverse=True)
+    return {"pool": pool, "bps": 100, "supply": s, "rows": rows}
+
+
 def portfolio(qty_a: int, qty_b: int, supply: int | None = None) -> dict:
     """投資人跨 Token 組合（第三章 F5，Page 5 Investor Portfolio）。
 
