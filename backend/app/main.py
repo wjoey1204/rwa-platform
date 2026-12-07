@@ -107,6 +107,16 @@ def portfolio(qty_a: int = 100, qty_b: int = 100, supply: int = 10000):
     return fin.portfolio(qty_a, qty_b, supply)
 
 
+@app.get("/api/mode2-summary")
+def mode2_summary(pool: str = "A", supply: int = 10000):
+    pool = pool.upper()
+    if pool not in fin.POOLS:
+        raise HTTPException(404, "pool 必須是 A 或 B")
+    if supply not in (1000, 10000, 100000):
+        raise HTTPException(400, "supply 須為 1,000、10,000 或 100,000")
+    return fin.mode2_summary(pool, supply)
+
+
 @app.get("/api/contribution")
 def contribution(pool: str = "A", bps: int = 100):
     pool = pool.upper()
