@@ -221,8 +221,8 @@ vm.runInContext(src + expose, sandbox, { filename: 'docs/app.js' });
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
     ok(html.includes('多資產池債券代幣化之價值傳導與金融風險分析平台'), f + ' 標題已改');
     ok(!html.includes('RWA 債券資產池資訊穿透與金融風險分析平台'), f + ' 無舊標題');
-    ok(html.includes('app.js?v=20261207-1'), f + ' script 版本參數已更新');
-    ok(!html.includes('app.js?v=20261206-1'), f + ' 無舊 script 版本參數');
+    ok(html.includes('app.js?v=20261207-2'), f + ' script 版本參數已更新');
+    ok(!html.includes('app.js?v=20261207-1'), f + ' 無舊 script 版本參數');
     ok(html.includes('supply-btn'), f + ' 有發行量切換按鈕');
     ok(html.includes('conc-maturity-note'), f + ' 有加權平均年期註解欄位');
     ok(html.includes('pf-qty-a'), f + ' 有投資人組合持有數量輸入');
@@ -233,6 +233,18 @@ vm.runInContext(src + expose, sandbox, { filename: 'docs/app.js' });
   }
   const poolsRaw = fs.readFileSync(path.join(DATA, 'pools.json'), 'utf8');
   ok(poolsRaw.includes('多資產池債券代幣化之價值傳導與金融風險分析平台'), 'pools.json meta.project 已改');
+
+  // 10. Page 4 Mode 1 與貢獻分析 Token 選擇雙向同步
+  els['m1-token'].value = 'B';
+  els['m1-token'].onchange();
+  eq(els['contrib-token'].value, 'B', '改 Mode 1 Token → 貢獻分析跟著切到 B');
+  ok(els['contrib-table'].innerHTML.includes('BND020'), '貢獻分析切到 B 後顯示 BND020');
+  ok(!els['contrib-table'].innerHTML.includes('BND011'), '貢獻分析切到 B 後不再顯示 BND011');
+  els['contrib-token'].value = 'A';
+  els['contrib-token'].onchange();
+  eq(els['m1-token'].value, 'A', '改貢獻分析 Token → Mode 1 跟著切回 A');
+  ok(els['contrib-table'].innerHTML.includes('BND011'), '貢獻分析切回 A 後顯示 BND011');
+  ok(!els['contrib-table'].innerHTML.includes('BND020'), '貢獻分析切回 A 後不再顯示 BND020');
 
   console.log('verify-20261206: ALL PASS');
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
