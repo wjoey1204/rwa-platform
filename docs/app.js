@@ -28,7 +28,7 @@ function setSupply(v){
   if(!SUPPLY_OPTIONS.includes(v)) return;
   CURRENT_SUPPLY=v;
   document.querySelectorAll('.supply-btn').forEach(b=>b.classList.toggle('active', parseInt(b.dataset.supply,10)===v));
-  renderOverview(); renderPortfolio();
+  renderOverview(); renderPortfolio(); renderM2Summary();
 }
 
 async function loadData(){
@@ -329,7 +329,26 @@ function fillM2Bonds(){
   sel.innerHTML=BONDS.filter(b=>b.pool===pool).map(b=>`<option value="${b.id}">${b.id}（面額 $ ${fmtInt(b.face)}）</option>`).join('');
   if(pool==='A') sel.value='BND011';
   if(pool==='B') sel.value='BND020';
-  runM2();
+  runM2(); renderM2Summary();
+}
+// 各檔債券獨立衝擊彙整（+100 bps，見 5.4.2_5.5「損失貢獻彙整表」）：
+// 每檔債券單獨折現率 +100 bps 的獨立衝擊結果，與 Mode 2 單檔結果一致；
+// 每單位變動與衝擊後 NAV 隨目前發行量連動。
+function renderM2Summary(){
+  const pool=document.getElementById('m2-token').value;
+  const total=stressOverall(pool, 100).delta_pool_nav;
+  const rows=BONDS.filter(b=>b.pool===pool).map(b=>{
+    const d=stressSingle(pool, b.id, 100);
+    return {bond_id:b.id, base_value:d.base_bond_value, delta:d.delta_bond_value,
+      per_unit:d.delta_bond_value/CURRENT_SUPPLY,
+      share:total? d.delta_bond_value/total*100 : 0,
+      post_token_nav:d.new_token_nav, post_delta_pct:d.delta_token_pct};
+  }).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  document.getElementById('m2-summary').innerHTML =
+    `<h3 style="margin-top:14px">各檔債券獨立衝擊彙整（+100 bps）</h3>` +
+    `<p class="muted">每檔債券單獨折現率 +100 bps 的獨立衝擊結果；每單位變動與衝擊後 NAV 隨目前發行量連動。</p>` +
+    table(['債券','基準價值','價值變動','每單位變動','佔比','獨立衝擊後 Token NAV','變動率'],
+      rows.map(r=>[r.bond_id,'$ '+fmt$(r.base_value),'$ '+fmt$(r.delta),'$ '+fmt$(r.per_unit),r.share.toFixed(2)+'%', '$ '+fmt$(r.post_token_nav), fmtBpsPct(r.post_delta_pct)]));
 }
 function renderContrib(){
   // 數據隨 Mode 1 的 bps 變動，不再固定 +100 bps
@@ -338,8 +357,8 @@ function renderContrib(){
   document.getElementById('contrib-heading').textContent='貢獻分析（整體 '+fmtSignedBps(m1Bps)+'，數據隨 Mode 1 變動）';
   const maxRow=d.rows.reduce((a,b)=>Math.abs(b.delta)>Math.abs(a.delta)?b:a, d.rows[0]);
   Plotly.newPlot('contrib-chart',[{x:d.rows.map(r=>r.bond_id), y:d.rows.map(r=>r.delta), type:'bar', name:'價值變動（元）', marker:{color: m1Bps>=0 ? '#b03a2e' : '#0e8a6d'}}],{title:'Token '+pool+'　整體 '+fmtSignedBps(m1Bps)+'：每檔債券價值變動貢獻', xaxis:{title:'債券'}, yaxis:{title:'變動（元）'}, margin:{t:40}}, {responsive:true});
-  document.getElementById('contrib-table').innerHTML = table(['債券','基準價值','變動後價值','變動','變動率','佔總變動'],
-    d.rows.map(r=>[r.bond_id,'$ '+fmt$(r.base_value),'$ '+fmt$(r.new_value),'$ '+fmt$(r.delta),fmtBpsPct(r.delta_pct),r.share_pct.toFixed(1)+'%'])) +
+  document.getElementById('contrib-table').innerHTML = table(['債券','基準價值','變動後價值','變動','每單位 Token 價值變動','變動率','佔總變動'],
+    d.rows.map(r=>[r.bond_id,'$ '+fmt$(r.base_value),'$ '+fmt$(r.new_value),'$ '+fmt$(r.delta),'$ '+fmt$(r.delta/CURRENT_SUPPLY),fmtBpsPct(r.delta_pct),r.share_pct.toFixed(1)+'%'])) +
     (d.total_delta===0
       ? `<p class="muted">目前 bps 為 0，整體利率不變，各債券價值無變動。</p>`
       : `<p class="muted">合計變動 $ ${fmt$(d.total_delta)}（${fmtBpsPct(d.total_delta_pct)}）。影響最大的是 ${maxRow.bond_id}，佔 ${maxRow.share_pct.toFixed(1)}%。</p>`);
