@@ -513,7 +513,9 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   // 拉條：-200 至 +200 bps，每 25 bps 一格；拖動即時更新
   const m1Slider=document.getElementById('m1-slider');
   m1Slider.addEventListener('input',()=>{ m1Bps=parseInt(m1Slider.value,10); document.getElementById('m1-bps-label').textContent=fmtSignedBps(m1Bps); runM1(); renderContrib(); });
-  document.getElementById('m1-token').onchange=runM1;
+  // Mode 1 與貢獻分析的 Token 選擇雙向同步：改一邊，另一邊跟著變，兩區一起重算
+  const syncP4Token=(from)=>{ const other=from==='m1-token'?'contrib-token':'m1-token'; document.getElementById(other).value=document.getElementById(from).value; runM1(); renderContrib(); };
+  document.getElementById('m1-token').onchange=()=>syncP4Token('m1-token');
   const m2Slider=document.getElementById('m2-slider');
   const syncM2Slider=()=>{ const v=parseInt(m2Slider.value,10); document.getElementById('m2-bps').value=v; document.getElementById('m2-bps-label').textContent=fmtSignedBps(v); };
   m2Slider.addEventListener('input',()=>{ syncM2Slider(); runM2(); });
@@ -521,7 +523,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   document.getElementById('m2-bond').onchange=runM2;
   document.getElementById('m2-bps').onchange=()=>{ let v=parseInt(document.getElementById('m2-bps').value||'100',10); if(isNaN(v)) v=100; v=Math.max(-200,Math.min(200,Math.round(v/25)*25)); document.getElementById('m2-bps').value=v; m2Slider.value=v; document.getElementById('m2-bps-label').textContent=fmtSignedBps(v); runM2(); };
   document.getElementById('m2-run').onclick=runM2;
-  document.getElementById('contrib-token').onchange=renderContrib;
+  document.getElementById('contrib-token').onchange=()=>syncP4Token('contrib-token');
   document.getElementById('methods-token').onchange=renderMethods;
   // Page 5 投資人組合：輸入持有數量即時重算；預設組合按鈕一鍵帶入數量
   const pfQtyA=document.getElementById('pf-qty-a'), pfQtyB=document.getElementById('pf-qty-b');
