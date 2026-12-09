@@ -2,7 +2,7 @@
 
 GitHub Pages 只能放靜態網站，不能跑 Python／FastAPI／Docker，
 所以這個版本把計算搬到瀏覽器：`docs/app.js` 用跟 Docker 版
-`backend/app/finance.py` 完全相同的公式做 Full Repricing，
+`backend/app/finance.py` 完全相同的公式做現金流重新折現法（Full Repricing），
 資料就是 `docs/data/*.json`（20 檔債券、122 筆現金流）。
 五頁功能、數字、圖表都一樣。
 
@@ -55,9 +55,9 @@ git push -u origin main
 
 ## 驗證數字（靜態版與 Docker 版一致）
 
-- Token A：池 NAV 103,901,205.24 元，每單位 10,390.12 元，Modified Duration 6.64
-- Token B：池 NAV 102,206,262.46 元，每單位 10,220.63 元，Modified Duration 4.96
-- 整體 +100 bps：A −6.37%（NAV 9,728.54 元），B −4.78%（NAV 9,732.00 元）
+- Token A：資產池估計價值 103,901,205.24 元，每單位 Token 指標性淨值 10,390.12 元，修正存續期間 6.64
+- Token B：資產池估計價值 102,206,262.46 元，每單位 Token 指標性淨值 10,220.63 元，修正存續期間 4.96
+- 整體 +100 bps：A −6.37%（每單位 Token 指標性淨值 9,728.54 元），B −4.78%（每單位 Token 指標性淨值 9,732.00 元）
 - 個別 BND011 +100 bps：BND011 −3,071,932 元，Token A 每單位 10,082.93 元
 
 本地先測（不用推上 GitHub 也能看）：

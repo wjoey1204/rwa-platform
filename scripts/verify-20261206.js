@@ -1,7 +1,5 @@
-// 2026-12-06 改版驗證（靜態版 docs/app.js）：Node VM + DOM/Plotly/fetch stub。
-// 驗證項目：標題與 Token ID 已改為文件版、發行量切換器（1,000/10,000/100,000）
-// 全站連動、加權平均剩餘年期、Page 5 投資人跨 Token 組合（第三章 F5）、
-// 既有數值（NAV/HHI/Duration/壓力測試）未變。
+// RWA 平台驗證：金融數值、2026-12-09 UI/UX 漸進式揭露改版、
+// 動態解釋／計算依據、持有數量上限，以及 docs/frontend 同步。
 // 用法：node scripts/verify-20261206.js
 const fs = require('fs');
 const path = require('path');
@@ -15,256 +13,222 @@ const BONDS = readJSON('bonds.json');
 const CFS = readJSON('cashflows.json');
 const POOLS_DOC = readJSON('pools.json');
 
-// ---- stubs ----
 function makeEl(id) {
-  const el = {
-    id, innerHTML: '', textContent: '',
-    value: id === 'm2-bps' ? '100' : 'A',
-    style: {}, dataset: {},
-    classList: { add() {}, remove() {}, toggle() {} },
-    addEventListener() {}, onclick: null, onchange: null,
+  const classes = new Set();
+  const defaults = {
+    'look-token':'A','conc-token':'A','p4-token':'A','m2-bond':'BND011',
+    'm2-bps':'100','p4-slider':'100','m2-slider':'100',
+    'pf-qty-a':'100','pf-qty-b':'100'
   };
-  return el;
+  return {
+    id, innerHTML:'', textContent:'', value:defaults[id] || '',
+    style:{}, dataset:{}, max:'', open:false, handlers:{}, attrs:{},
+    classList:{
+      add:c=>classes.add(c), remove:c=>classes.delete(c),
+      toggle:(c,force)=>{ if(force===undefined) force=!classes.has(c); force?classes.add(c):classes.delete(c); return force; },
+      contains:c=>classes.has(c)
+    },
+    addEventListener(ev,fn){ this.handlers[ev]=fn; },
+    setAttribute(k,v){ this.attrs[k]=v; },
+    onclick:null, onchange:null
+  };
 }
 const els = {};
-const supplyBtns = ['1000', '10000', '100000'].map(s => {
-  const b = makeEl('supply-' + s);
-  b.dataset = { supply: s };
-  b.classList = { add() {}, remove() {}, toggle() {} };
-  return b;
+const getEl = id => els[id] || (els[id]=makeEl(id));
+const supplyBtns = ['1000','10000','100000'].map(s=>{const b=makeEl('supply-'+s);b.dataset={supply:s};return b;});
+const presetBtns = [['100','100'],['500','500'],['1000','0'],['0','1000']].map(([a,b],i)=>{
+  const el=makeEl('preset-'+i); el.dataset={a,b}; return el;
 });
+const concTabs = ['issuer','industry','maturity'].map(v=>{const b=makeEl('conc-tab-'+v);b.dataset={concTab:v};return b;});
+const p4Tabs = ['overall','single','contrib','methods'].map(v=>{const b=makeEl('p4-tab-'+v);b.dataset={p4Tab:v};return b;});
+const p5Tabs = ['holdings','issuer','industry','rate'].map(v=>{const b=makeEl('p5-tab-'+v);b.dataset={p5Tab:v};return b;});
+const navBtns = ['p1','p2','p3','p4','p5'].map(v=>{const b=makeEl('nav-'+v);b.dataset={page:v};return b;});
+const pageEls = ['p1','p2','p3','p4','p5'].map(v=>getEl(v));
+const methodsDetails = makeEl('methods-details');
 let domReady = null;
+const plotCalls = [];
 const sandbox = {
   console,
-  fetch: async (url) => {
+  fetch: async url => {
     const name = url.split('/').pop();
-    const data = { 'bonds.json': BONDS, 'cashflows.json': CFS, 'pools.json': POOLS_DOC }[name];
-    if (!data) throw new Error('unexpected fetch ' + url);
-    return { json: async () => data };
+    const data = {'bonds.json':BONDS,'cashflows.json':CFS,'pools.json':POOLS_DOC}[name];
+    if(!data) throw new Error('unexpected fetch '+url);
+    return {json:async()=>data};
   },
-  document: {
-    getElementById: (id) => els[id] || (els[id] = makeEl(id)),
-    querySelectorAll: (sel) => (sel === '.supply-btn' ? supplyBtns : []),
-    addEventListener: (ev, fn) => { if (ev === 'DOMContentLoaded') domReady = fn; },
+  document:{
+    getElementById:getEl,
+    querySelector:sel => sel==='#p4-panel-methods details' ? methodsDetails : null,
+    querySelectorAll:sel => ({
+      '.supply-btn':supplyBtns,
+      '.pf-preset':presetBtns,
+      '[data-conc-tab]':concTabs,
+      '[data-p4-tab]':p4Tabs,
+      '[data-p5-tab]':p5Tabs,
+      'nav button[data-page]':navBtns,
+      'nav button':navBtns,
+      '.page':pageEls
+    }[sel] || []),
+    addEventListener:(ev,fn)=>{ if(ev==='DOMContentLoaded') domReady=fn; }
   },
-  Plotly: { newPlot() {} },
+  Plotly:{newPlot:(id,data,layout)=>plotCalls.push({id,data,layout}),Plots:{resize(){}}}
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
+const src = fs.readFileSync(path.join(ROOT,'docs','app.js'),'utf8');
+vm.runInContext(src + `
+;globalThis.__t={
+  get supply(){return CURRENT_SUPPLY;}, get pools(){return POOLS;},
+  get bondTab(){return bondDetailTab;}, get concTab(){return concTab;},
+  get p4Tab(){return p4Tab;}, get p5Tab(){return p5Tab;},
+  setBondTab:v=>{bondDetailTab=v;showBond(selectedBondId,false);},
+  tokenNav,setSupply,weightedAvgYears,stressOverall,stressSingle,stressSeries,
+  contribution,concentrationRows,methodComparison,computePortfolio,parseQty,validateQty,
+  renderOverview,renderLook,showBond,renderConc,runM1,runM2,renderM2Summary,
+  renderContrib,renderMethods,renderMethodsChart,renderPortfolio
+};`, sandbox, {filename:'docs/app.js'});
 
-const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
-const expose = `
-;globalThis.__t = {
-  get supply(){ return CURRENT_SUPPLY; },
-  get pools(){ return POOLS; },
-  tokenNav, proRataStr, weightedAvgYears, setSupply,
-  stressOverall, stressSingle, stressSeries, contribution,
-  renderOverview, renderConc, renderMethods, runM1, renderContrib, renderM2Summary,
-  computePortfolio, renderPortfolio, parseQty,
-};`;
-vm.runInContext(src + expose, sandbox, { filename: 'docs/app.js' });
+(async()=>{
+  await domReady();
+  const T=sandbox.__t;
+  const eq=(a,b,m)=>assert.strictEqual(a,b,m+`（實得 ${a}，預期 ${b}）`);
+  const ok=(c,m)=>assert.ok(c,m);
+  const approx=(a,b,t,m)=>assert.ok(Math.abs(a-b)<=t,`${m}（實得 ${a}，預期 ${b} ± ${t}）`);
+  const includes=(id,text,m)=>ok(els[id].innerHTML.includes(text)||els[id].textContent.includes(text),m||`${id} 應包含 ${text}`);
+  const excludes=(id,text,m)=>ok(!els[id].innerHTML.includes(text)&&!els[id].textContent.includes(text),m||`${id} 不應包含 ${text}`);
 
-(async () => {
-  await domReady(); // loadData + 初次渲染
-  const T = sandbox.__t;
-  const eq = (a, b, msg) => assert.strictEqual(a, b, msg + `（實得 ${a}，預期 ${b}）`);
-  const ok = (c, msg) => assert.ok(c, msg);
-  const approx = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}（實得 ${a}，預期 ${b} ± ${tol}）`);
+  // 1. 金融驗收基準（2026/11/13、發行量 10,000）
+  eq(T.pools.A.pool_nav,103901205.24,'Pool A 資產池估計價值');
+  eq(T.pools.B.pool_nav,102206262.46,'Pool B 資產池估計價值');
+  eq(T.tokenNav('A'),10390.12,'Token A 指標性淨值');
+  eq(T.tokenNav('B'),10220.63,'Token B 指標性淨值');
+  eq(T.pools.A.issuer_hhi,0.265,'A 發行人 HHI'); eq(T.pools.B.issuer_hhi,0.0667,'B 發行人 HHI');
+  eq(T.pools.A.industry_hhi,1,'A 產業 HHI'); eq(T.pools.B.industry_hhi,0.28,'B 產業 HHI');
+  approx(T.pools.A.modified_duration,6.6374,0.0001,'A 修正存續期間');
+  approx(T.pools.B.modified_duration,4.9583,0.0001,'B 修正存續期間');
+  eq(T.stressOverall('A',100).new_token_nav,9728.54,'A +100 NAV');
+  eq(T.stressOverall('B',100).new_token_nav,9732,'B +100 NAV');
+  eq(T.stressOverall('A',200).new_token_nav,9119.60,'A +200 NAV');
+  eq(T.stressOverall('B',200).new_token_nav,9277.53,'B +200 NAV');
+  const contribA=T.contribution('A',100), contribB=T.contribution('B',100);
+  approx(contribA.rows.slice(0,2).reduce((s,r)=>s+r.delta,0)/contribA.total_delta*100,74.41,0.01,'A 前兩大損失貢獻');
+  approx(contribB.rows.slice(0,2).reduce((s,r)=>s+r.delta,0)/contribB.total_delta*100,23.44,0.01,'B 前兩大損失貢獻');
+  const m2=T.stressSingle('A','BND011',100);
+  eq(m2.delta_bond_value,-3071932.02,'BND011 單獨衝擊損失');
+  eq(m2.new_token_nav,10082.93,'BND011 單獨衝擊後 NAV');
+  const p100=T.computePortfolio(100,100);
+  eq(p100.total_value,2061074.67,'組合總價值'); eq(p100.industry_rows[0].face_weight,0.733333,'金融保險曝險');
+  eq(p100.issuer_hhi,0.0829,'合併發行人 HHI'); eq(p100.industry_hhi,0.5533,'合併產業 HHI');
+  eq(p100.stress[1].full_delta,-115020.83,'組合 +100 變動');
 
-  // 1. Token ID 已改為文件版 TKN-A/TKN-B
-  eq(T.pools.A.token_id, 'TKN-A', 'Token A ID');
-  eq(T.pools.B.token_id, 'TKN-B', 'Token B ID');
-  eq(T.pools.A.token_supply, 10000, '預設發行量仍為 10,000');
-  ok(!JSON.stringify(T.pools).includes('RWA-TOKEN'), 'pools.json 不再有 RWA-TOKEN');
-
-  // 2. 預設（10,000）每單位 Token NAV 不變
-  eq(T.tokenNav('A'), 10390.12, '預設 Token A NAV');
-  eq(T.tokenNav('B'), 10220.63, '預設 Token B NAV');
-  eq(T.proRataStr(), '0.01%', '預設每單位按比例權益');
-  ok(els['overview-cards'].innerHTML.includes('TKN-A'), '總覽卡片顯示 TKN-A');
-  ok(els['overview-cards'].innerHTML.includes('10,390.12'), '總覽卡片顯示預設 NAV');
-  ok(els['nav-callout'].textContent.includes('10,390.12'), '說明列顯示預設 NAV');
-
-  // 3. 切換 1,000：每單位 NAV ×10，資產池 NAV 不變
+  // 2. Page 1 漸進式揭露與動態計算依據
+  includes('overview-cards','每單位 Token 指標性淨值'); includes('overview-cards','10,390.12');
+  excludes('overview-cards','Asset Pool ID','核心卡片不應塞入 Asset Pool ID');
+  includes('overview-summary','兩組資產池的持有總面額皆為新臺幣一億元');
+  includes('overview-basis','103,901,205.24 ÷ 10,000 = 10,390.12');
+  includes('overview-details','查看 Token A 詳情'); includes('overview-table','資產池估計價值');
   T.setSupply(1000);
-  eq(T.supply, 1000, '發行量切為 1,000');
-  eq(T.tokenNav('A'), 103901.21, '1,000 單位 Token A NAV');
-  eq(T.tokenNav('B'), 102206.26, '1,000 單位 Token B NAV');
-  eq(T.proRataStr(), '0.1%', '1,000 單位按比例權益');
-  ok(els['overview-cards'].innerHTML.includes('103,901.21'), '總覽卡片隨發行量更新');
-  ok(els['nav-callout'].textContent.includes('1,000'), '說明列隨發行量更新');
-  const s1 = T.stressOverall('A', 100);
-  eq(s1.base_token_nav, 103901.21, 'M1 基準 NAV（1,000）');
-  approx(s1.new_token_nav, 97285.38, 0.01, 'M1 +100 新 NAV（1,000）');
-  eq(s1.delta_pct, -6.3674, 'M1 變動率不受發行量影響');
-
-  // 4. 切換 100,000：每單位 NAV ÷10
-  T.setSupply(100000);
-  eq(T.tokenNav('A'), 1039.01, '100,000 單位 Token A NAV');
-  eq(T.tokenNav('B'), 1022.06, '100,000 單位 Token B NAV');
-  eq(T.proRataStr(), '0.001%', '100,000 單位按比例權益');
-  const ss = T.stressSingle('A', 'BND011', 100);
-  approx(ss.new_token_nav, 1008.29, 0.01, 'M2 BND011 +100 新 NAV（100,000）');
-  ok(ss.note.includes('100,000'), 'M2 註解發行量連動');
-
-  // 5. 切回預設，既有數值全數不變
+  eq(T.tokenNav('A'),103901.21,'發行量 1,000 NAV 連動');
+  includes('overview-basis','103,901,205.24 ÷ 1,000 = 103,901.21','計算依據隨發行量更新');
+  T.setSupply(100000); eq(T.tokenNav('B'),1022.06,'發行量 100,000 NAV 連動');
   T.setSupply(10000);
-  const o = T.stressOverall('A', 100);
-  eq(o.base_pool_nav, 103901205.24, 'Pool A NAV');
-  eq(o.new_token_nav, 9728.54, 'M1 +100 Token A NAV');
-  eq(o.delta_pool_nav, -6615826.23, 'M1 +100 Pool A 變動');
-  eq(o.delta_pct, -6.3674, 'M1 +100 變動率');
-  const ob = T.stressOverall('B', 100);
-  eq(ob.new_token_nav, 9732, 'M1 +100 Token B NAV');
-  eq(ob.delta_pct, -4.7808, 'M1 +100 B 變動率');
-  const m2 = T.stressSingle('A', 'BND011', 100);
-  eq(m2.new_token_nav, 10082.93, 'M2 BND011 +100 Token NAV');
-  eq(m2.delta_bond_value, -3071932.02, 'M2 BND011 +100 損失');
-  const c = T.contribution('A', 100);
-  eq(c.total_delta, -6615826.23, '貢獻分析合計');
-  eq(c.rows[0].bond_id, 'BND011', '最大貢獻 BND011');
-  eq(c.rows[0].share_pct, 46.43, 'BND011 佔比 46.43%');
-  const ser = T.stressSeries('B');
-  eq(ser.points.find(p => p.bps === 100).token_nav, 9732, 'Series B +100 Token NAV');
 
-  // 6. 加權平均剩餘到期年期（第四章 4.4.3）
-  approx(T.weightedAvgYears('A'), 7.332, 0.001, 'A 加權平均年期');
-  approx(T.weightedAvgYears('B'), 5.4873, 0.001, 'B 加權平均年期');
-  eq(T.weightedAvgYears('A').toFixed(1), '7.3', 'A 顯示約 7.3 年');
-  eq(T.weightedAvgYears('B').toFixed(1), '5.5', 'B 顯示約 5.5 年');
-  T.renderConc();
-  ok(els['conc-maturity-note'].textContent.includes('約 7.3 年'), '期限分布註解顯示約 7.3 年');
-  ok(els['conc-maturity-note'].textContent.includes('並非存續期間'), '期限分布註解標明並非存續期間');
+  // 3. Page 2 精簡清單、詳情分頁、資料性質與邊界折現率
+  includes('look-summary','真實公開資料'); includes('look-table','查看詳情');
+  excludes('look-table','基準折現率','精簡清單不應顯示折現率欄');
+  excludes('look-table','到期日','精簡清單不應顯示到期日欄');
+  includes('bond-detail','基本金融資訊'); includes('bond-detail','真實公開資料');
+  T.setBondTab('valuation'); includes('bond-detail','模擬設定'); includes('bond-detail','模型計算');
+  includes('bond-detail','查看計算依據');
+  els['look-token'].value='B'; T.renderLook(); T.showBond('BND018'); T.setBondTab('valuation');
+  includes('bond-detail','低於最短公債','BND018 應顯示邊界規則');
+  includes('bond-detail','不外推','BND018 不應誤用插值');
+  T.setBondTab('cashflow'); includes('bond-detail','逐期現金流'); includes('bond-detail','bond-chart');
+  els['look-token'].value='A'; T.renderLook();
 
-  // 7. 兩法比較在預設發行量下不變
-  T.renderMethods();
-  ok(els['methods-table'].innerHTML.includes('28.05'), '兩法比較 A +100 差異 28.05 萬元');
+  // 4. Page 3 三個子功能、摘要與 HHI 公式
+  includes('conc-summary','最大單一發行人占總面額 40.00%');
+  includes('conc-summary','前三大發行人合計占 80.00%');
+  includes('conc-issuer-core','HHI 0.2650'); includes('conc-industry-core','金融保險 100.00%');
+  includes('conc-issuer-basis','0.4000²'); includes('conc-issuer-basis','不是違約機率');
+  concTabs[1].onclick(); eq(T.concTab,'industry','切換產業曝險子頁');
+  ok(plotCalls.some(c=>c.id==='conc-industry-chart'),'產業環形圖有渲染');
+  concTabs[2].onclick(); includes('conc-maturity-note','並非存續期間');
+  includes('conc-maturity-basis','平均剩餘到期年期反映');
+  els['conc-token'].value='B'; T.renderConc();
+  includes('conc-summary','15 個不同發行人'); includes('conc-summary','金融保險業仍占 46.67%');
+  els['conc-token'].value='A'; concTabs[0].onclick();
 
-  // 8. Page 5 投資人跨 Token 組合（第三章 F5）：各持 100 單位，預設發行量 10,000
-  const p100 = T.computePortfolio(100, 100);
-  eq(p100.total_value, 2061074.67, '組合總價值（100/100）');
-  eq(p100.value_a, 1039012.05, 'Token A 部位價值');
-  eq(p100.value_b, 1022062.62, 'Token B 部位價值');
-  eq(p100.total_face, 2000000, '組合持有面額');
-  eq(p100.modified_duration, 5.8048, '整體 Modified Duration');
-  eq(p100.issuer_hhi, 0.0829, '合併發行人 HHI');
-  eq(p100.industry_hhi, 0.5533, '合併產業 HHI');
-  eq(p100.issuer_rows[0].bond_id, 'BND011', '最大發行人 BND011');
-  eq(p100.issuer_rows[0].face_weight, 0.2, 'BND011 面額權重 20%');
-  eq(p100.industry_rows[0].industry, '金融保險', '最大產業金融保險');
-  eq(p100.industry_rows[0].face_weight, 0.733333, '金融保險面額權重 73.33%');
-  eq(p100.industry_rows[1].industry, '油電燃氣', '第二產業油電燃氣');
-  eq(p100.stress[1].bps, 100, '壓力測試 +100 bps');
-  eq(p100.stress[1].new_value, 1946053.84, '+100 變動後總價值');
-  eq(p100.stress[1].full_delta, -115020.83, '+100 Full Repricing 變動');
-  eq(p100.stress[1].full_delta_pct, -5.5806, '+100 變動率');
-  eq(p100.stress[1].duration_delta, -119641.26, '+100 Duration 近似變動');
-  eq(p100.stress[0].full_delta, -58647.19, '+50 Full Repricing 變動');
-  eq(p100.stress[2].full_delta, -221362.18, '+200 Full Repricing 變動');
-  eq(p100.pro_rata_a, 1, '持有 100 單位 = 資產池 1%');
-  // 邊界：只持有一邊、零持有
-  const pA = T.computePortfolio(1000, 0);
-  eq(pA.total_value, 10390120.52, '只持 A 1,000：總價值 = Token A ×10');
-  eq(pA.modified_duration, 6.6374, '只持 A：Duration = Token A');
-  eq(pA.issuer_hhi, 0.265, '只持 A：發行人 HHI = Token A');
-  eq(pA.industry_hhi, 1, '只持 A：產業 HHI = Token A');
-  const pB = T.computePortfolio(0, 1000);
-  eq(pB.total_value, 10220626.25, '只持 B 1,000：總價值 = Token B ×10');
-  eq(pB.modified_duration, 4.9583, '只持 B：Duration = Token B');
-  const p0 = T.computePortfolio(0, 0);
-  eq(p0.total_value, 0, '零持有：總價值 0');
-  eq(p0.modified_duration, 0, '零持有：Duration 0');
-  eq(p0.issuer_hhi, 0, '零持有：HHI 0');
-  const p500 = T.computePortfolio(500, 500);
-  eq(p500.total_value, 10305373.38, '各持 500：總價值');
-  eq(p500.modified_duration, 5.8048, '各持 500：Duration 與 100/100 相同');
-  eq(p500.issuer_hhi, 0.0829, '各持 500：HHI 與 100/100 相同');
-  // 發行量連動：價值隨發行量縮放，Duration 與 HHI 不變
+  // 5. Page 4 四個子功能、核心結果、傳導流程與動態情境
+  includes('m1-core','9,728.54'); includes('m1-core','−$ 661.58');
+  includes('m1-explain','下降約 6.37%'); includes('m1-basis','-6,615,826.23 ÷ 10,000');
+  p4Tabs[1].onclick(); eq(T.p4Tab,'single','切換個別債券衝擊');
+  includes('m2-flow','個別債券估計價值變動'); includes('m2-flow','10,082.93');
+  includes('m2-summary','各檔債券獨立衝擊彙整（+100 bps）');
+  ok(!plotCalls.some(c=>c.id==='m2-chart'),'個別債券敏感度曲線已移除');
+  p4Tabs[2].onclick(); includes('contrib-summary','46.43%'); includes('contrib-summary','74.41%');
+  includes('contrib-table','每單位 Token 價值變動'); includes('contrib-table','−$ 307.19');
+  els['p4-slider'].value='-100'; els['p4-slider'].handlers.input();
+  includes('contrib-heading','價值增加貢獻分析','利率下降時貢獻名稱應調整');
+  includes('m1-explain','增加約','利率下降時說明應改為增加');
+  els['p4-slider'].value='0'; els['p4-slider'].handlers.input();
+  includes('contrib-summary','不適用','0 bps 貢獻比例不適用');
+  includes('m1-explain','沒有價值變動','0 bps 說明正確');
+  els['p4-slider'].value='200'; els['p4-slider'].handlers.input();
+  p4Tabs[3].onclick(); includes('methods-core','-13.27%'); includes('methods-core','-12.23%');
+  includes('methods-table','108.75','A +200 兩法差異 108.75 萬元');
+  ok(!plotCalls.some(c=>c.id==='methods-chart'),'完整比較圖預設不渲染');
+  methodsDetails.open=true; methodsDetails.handlers.toggle();
+  ok(plotCalls.some(c=>c.id==='methods-chart'),'展開後才渲染完整比較圖');
+  els['p4-slider'].value='100'; els['p4-slider'].handlers.input(); p4Tabs[0].onclick();
+
+  // 6. Page 5 核心結果、洞察、驗證、零持有與單一 Token
+  els['pf-qty-a'].value='100'; els['pf-qty-b'].value='100'; T.renderPortfolio();
+  includes('pf-summary','2,061,074.67'); includes('pf-summary','金融保險');
+  includes('pf-summary','5.8048'); includes('pf-summary','−$ 115,020.83');
+  includes('pf-insight','73.33%'); includes('pf-basis','不可直接平均');
+  eq(T.parseQty('10001'),10000,'parseQty 上限為目前發行量');
+  ok(T.validateQty('1.5','Token A ').error.includes('非負整數'),'小數持有數量應拒絕');
+  ok(T.validateQty('-1','Token A ').error.includes('不得為負數'),'負數持有數量應拒絕');
+  ok(T.validateQty('10001','Token A ').error.includes('超過目前模擬發行量'),'超過發行量應拒絕');
+  els['pf-qty-a'].value='10001'; T.renderPortfolio();
+  includes('pf-error','超過目前模擬發行量'); includes('pf-summary','請調整持有數量');
+  els['pf-qty-a'].value='10000'; els['pf-qty-b'].value='0'; T.renderPortfolio();
   T.setSupply(1000);
-  const pS1 = T.computePortfolio(100, 100);
-  eq(pS1.total_value, 20610746.77, '發行量 1,000：總價值 ×10');
-  eq(pS1.modified_duration, 5.8048, '發行量 1,000：Duration 不變');
-  eq(pS1.issuer_hhi, 0.0829, '發行量 1,000：HHI 不變');
-  T.setSupply(100000);
-  eq(T.computePortfolio(100, 100).total_value, 206107.47, '發行量 100,000：總價值 ÷10');
-  T.setSupply(10000);
-  // 數量解析邊界
-  eq(T.parseQty(''), 0, '空字串視為 0');
-  eq(T.parseQty('abc'), 0, '非數字視為 0');
-  eq(T.parseQty('-5'), 0, '負數視為 0');
-  eq(T.parseQty('1000001'), 1000000, '超過上限截為 1,000,000');
-  eq(T.parseQty('250'), 250, '正常數量');
-  // 畫面渲染：100/100
-  els['pf-qty-a'].value = '100'; els['pf-qty-b'].value = '100';
-  T.renderPortfolio();
-  ok(els['pf-summary'].innerHTML.includes('2,061,074.67'), '摘要卡片顯示總價值');
-  ok(els['pf-summary'].innerHTML.includes('5.80'), '摘要卡片顯示整體 Duration');
-  ok(els['pf-summary'].innerHTML.includes('0.0829'), '摘要卡片顯示發行人 HHI');
-  ok(els['pf-issuer-table'].innerHTML.includes('BND011'), '發行人表有 BND011');
-  ok(els['pf-issuer-table'].innerHTML.includes('20.00%'), '發行人表 BND011 權重 20%');
-  ok(els['pf-top3'].innerHTML.includes('金融保險'), '前三大有金融保險');
-  ok(els['pf-top3'].innerHTML.includes('73.33%'), '前三大金融保險 73.33%');
-  ok(els['pf-stress-table'].innerHTML.includes('-115,020.83'), '壓力表 +100 變動');
-  ok(els['pf-stress-table'].innerHTML.includes('-5.58%'), '壓力表 +100 變動率');
-  ok(els['pf-insight'].textContent.includes('73.33%'), '洞察指出金融保險 73.33%');
-  ok(els['pf-insight'].textContent.includes('共同的底層風險'), '洞察指出跨 Token 共同風險');
-  ok(els['pf-supply-note'].textContent.includes('10,000'), '持有說明顯示目前發行量');
-  // 畫面渲染：零持有顯示提示
-  els['pf-qty-a'].value = '0'; els['pf-qty-b'].value = '0';
-  T.renderPortfolio();
-  ok(els['pf-summary'].innerHTML.includes('請輸入持有數量'), '零持有摘要提示');
-  ok(els['pf-insight'].textContent.includes('尚未持有'), '零持有洞察提示');
-  els['pf-qty-a'].value = '100'; els['pf-qty-b'].value = '100';
+  includes('pf-error','超過目前模擬發行量 1,000','發行量降低後既有數量應要求調整');
+  els['pf-qty-a'].value='100'; els['pf-qty-b'].value='100'; T.setSupply(10000);
+  const pA=T.computePortfolio(1000,0);
+  eq(pA.issuer_rows.length,5,'只持 A 時只列 A 底層債券');
+  eq(pA.industry_rows.length,1,'只持 A 時只列金融保險業');
+  els['pf-qty-a'].value='1000'; els['pf-qty-b'].value='0'; T.renderPortfolio();
+  includes('pf-insight','單一 Token A 持有情境');
+  excludes('pf-insight','持有不同 Token 並不代表','單一 Token 不作跨 Token 結論');
+  els['pf-qty-a'].value='0'; els['pf-qty-b'].value='0'; T.renderPortfolio();
+  includes('pf-summary','$ 0'); includes('pf-summary','不適用');
+  includes('pf-insight','尚未持有任何 Token');
+  els['pf-qty-a'].value='100'; els['pf-qty-b'].value='100'; T.renderPortfolio();
 
-  // 9. 標題與版本參數
-  for (const f of ['docs/index.html', 'frontend/index.html']) {
-    const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    ok(html.includes('多資產池債券代幣化之價值傳導與金融風險分析平台'), f + ' 標題已改');
-    ok(!html.includes('RWA 債券資產池資訊穿透與金融風險分析平台'), f + ' 無舊標題');
-    ok(html.includes('app.js?v=20261207-3'), f + ' script 版本參數已更新');
-    ok(!html.includes('app.js?v=20261207-2'), f + ' 無舊 script 版本參數');
-    ok(html.includes('supply-btn'), f + ' 有發行量切換按鈕');
-    ok(html.includes('conc-maturity-note'), f + ' 有加權平均年期註解欄位');
-    ok(html.includes('pf-qty-a'), f + ' 有投資人組合持有數量輸入');
-    ok(html.includes('pf-preset'), f + ' 有投資人組合預設按鈕');
-    ok(html.includes('Page 5　投資人組合'), f + ' 導覽列已改投資人組合');
-    ok(!html.includes('Token 比較'), f + ' 無舊 Page 5 Token 比較');
-    ok(!html.includes('compare-table'), f + ' 無舊比較表');
+  // 7. HTML 結構、術語與 docs/frontend 同步
+  const docsHtml=fs.readFileSync(path.join(ROOT,'docs','index.html'),'utf8');
+  const frontHtml=fs.readFileSync(path.join(ROOT,'frontend','index.html'),'utf8');
+  const docsCss=fs.readFileSync(path.join(ROOT,'docs','styles.css'),'utf8');
+  const frontCss=fs.readFileSync(path.join(ROOT,'frontend','styles.css'),'utf8');
+  const frontJs=fs.readFileSync(path.join(ROOT,'frontend','app.js'),'utf8');
+  eq(docsHtml,frontHtml,'docs/frontend index.html 同步');
+  eq(docsCss,frontCss,'docs/frontend styles.css 同步');
+  ok(frontJs.includes("fetch('/api/data')"),'Docker 版由 /api/data 載入資料');
+  ok(docsHtml.includes('app.js?v=20261209-1'),'script 版本已更新');
+  ok(docsHtml.indexOf('overview-cards')<docsHtml.indexOf('supply-btn'),'發行量設定已移至核心卡片後方');
+  ok(!docsHtml.includes('id="m2-chart"'),'HTML 已移除個別債券敏感度曲線');
+  ok(!docsHtml.includes('id="conc-hhi-chart"'),'HTML 已移除 HHI 比較圖');
+  for(const term of ['資產池估計價值','每單位 Token 指標性淨值','修正存續期間','現金流重新折現法','修正存續期間近似法','集中度指標','模擬發行量']){
+    ok(docsHtml.includes(term)||src.includes(term),'統一術語：'+term);
   }
-  const poolsRaw = fs.readFileSync(path.join(DATA, 'pools.json'), 'utf8');
-  ok(poolsRaw.includes('多資產池債券代幣化之價值傳導與金融風險分析平台'), 'pools.json meta.project 已改');
-
-  // 10. Page 4 Mode 1 與貢獻分析 Token 選擇雙向同步
-  els['m1-token'].value = 'B';
-  els['m1-token'].onchange();
-  eq(els['contrib-token'].value, 'B', '改 Mode 1 Token → 貢獻分析跟著切到 B');
-  ok(els['contrib-table'].innerHTML.includes('BND020'), '貢獻分析切到 B 後顯示 BND020');
-  ok(!els['contrib-table'].innerHTML.includes('BND011'), '貢獻分析切到 B 後不再顯示 BND011');
-  els['contrib-token'].value = 'A';
-  els['contrib-token'].onchange();
-  eq(els['m1-token'].value, 'A', '改貢獻分析 Token → Mode 1 跟著切回 A');
-  ok(els['contrib-table'].innerHTML.includes('BND011'), '貢獻分析切回 A 後顯示 BND011');
-  ok(!els['contrib-table'].innerHTML.includes('BND020'), '貢獻分析切回 A 後不再顯示 BND020');
-
-  // 11. 新版 5.4.2_5.5：貢獻表每單位 Token 價值變動 + Mode 2 獨立衝擊彙整（+100 bps）
-  T.renderContrib();
-  ok(els['contrib-table'].innerHTML.includes('每單位 Token 價值變動'), '貢獻表有每單位 Token 價值變動欄');
-  ok(els['contrib-table'].innerHTML.includes('BND011'), '貢獻表有 BND011');
-  ok(els['contrib-table'].innerHTML.includes('-307.19'), '貢獻表 BND011 每單位變動 -307.19');
-  T.renderM2Summary();
-  ok(els['m2-summary'].innerHTML.includes('各檔債券獨立衝擊彙整（+100 bps）'), 'Mode 2 彙整表標題');
-  ok(els['m2-summary'].innerHTML.includes('10,082.93'), '彙整表 BND011 獨立衝擊後 NAV 10,082.93');
-  ok(els['m2-summary'].innerHTML.includes('-2.96%'), '彙整表 BND011 變動率 -2.96%');
-  els['m2-token'].value = 'B';
-  T.renderM2Summary();
-  ok(els['m2-summary'].innerHTML.includes('BND020'), '彙整表切到 B 有 BND020');
-  ok(els['m2-summary'].innerHTML.includes('10,161.63'), '彙整表切到 B：BND020 獨立衝擊後 NAV 10,161.63');
-  // 發行量連動：切 1,000 時每單位變動 ×10
-  els['m2-token'].value = 'A';
-  T.setSupply(1000);
-  T.renderM2Summary();
-  ok(els['m2-summary'].innerHTML.includes('-3,071.93'), '發行量 1,000：BND011 每單位變動 -3,071.93');
-  T.setSupply(10000);
+  for(const old of ['Asset Pool NAV','每單位 Token NAV','Full Repricing','Mode 1','Mode 2']){
+    ok(!docsHtml.includes(old)&&!src.includes(old),'舊術語已移除：'+old);
+  }
+  const mainPy=fs.readFileSync(path.join(ROOT,'backend','app','main.py'),'utf8');
+  ok(mainPy.includes('@app.get("/api/data")'),'後端提供 /api/data');
+  ok(mainPy.includes('qty_a > supply'),'後端驗證持有數量上限');
 
   console.log('verify-20261206: ALL PASS');
-})().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
+})().catch(e=>{console.error('FAIL:',e.stack||e.message);process.exit(1);});

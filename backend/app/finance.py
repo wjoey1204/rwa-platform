@@ -139,7 +139,7 @@ def contribution(pool: str, bps: int) -> dict:
             "delta_pct": round((new_v / bond["valuation"] - 1) * 100, 4),
             "face_weight": bond["face_weight_in_pool"],
         })
-    rows.sort(key=lambda r: r["delta"])
+    rows.sort(key=lambda r: abs(r["delta"]), reverse=True)
     for r in rows:
         r["share_pct"] = round(r["delta"] / total_delta * 100, 2) if total_delta else 0.0
     return {
@@ -185,8 +185,15 @@ def portfolio(qty_a: int, qty_b: int, supply: int | None = None) -> dict:
     （與 Page 3／第五章 5.2、5.3 口徑一致）；整體 Modified Duration 以持有
     價值加權；壓力測試為 Full Repricing（Duration 近似並列對照）。
     持有數量為 0 時總價值為 0，Duration 與 HHI 皆為 0。
+    持有數量必須是非負整數，且不得超過模擬發行量。
     """
     s = _eff_supply(POOLS["A"], supply)
+    if not isinstance(qty_a, int) or not isinstance(qty_b, int):
+        raise ValueError("持有數量必須是非負整數")
+    if qty_a < 0 or qty_b < 0:
+        raise ValueError("持有數量不得為負數")
+    if qty_a > s or qty_b > s:
+        raise ValueError(f"持有數量不得超過模擬發行量 {s:,} 單位")
     share = {"A": qty_a / s, "B": qty_b / s}
     token_nav = {k: round(POOLS[k]["pool_nav"] / s, 2) for k in ("A", "B")}
     # 各 Token 部位價值與總價值皆由底層債券穿透加總（第三章 F5），不用
@@ -204,16 +211,17 @@ def portfolio(qty_a: int, qty_b: int, supply: int | None = None) -> dict:
         value[bond["pool"]] += hv
         total_face += hf
         dur_num += hv * bond["modified_duration"]
-        issuer_rows.append({
-            "bond_id": bond["id"], "pool": bond["pool"], "issuer": bond["issuer"],
-            "industry": bond["industry"], "holding_face": round(hf, 2),
-            "holding_value": round(hv, 2),
-            "modified_duration": bond["modified_duration"],
-        })
-        agg = industry.setdefault(bond["industry"], {"bond_count": 0, "holding_face": 0.0, "holding_value": 0.0})
-        agg["bond_count"] += 1
-        agg["holding_face"] += hf
-        agg["holding_value"] += hv
+        if sh > 0:
+            issuer_rows.append({
+                "bond_id": bond["id"], "pool": bond["pool"], "issuer": bond["issuer"],
+                "industry": bond["industry"], "holding_face": round(hf, 2),
+                "holding_value": round(hv, 2),
+                "modified_duration": bond["modified_duration"],
+            })
+            agg = industry.setdefault(bond["industry"], {"bond_count": 0, "holding_face": 0.0, "holding_value": 0.0})
+            agg["bond_count"] += 1
+            agg["holding_face"] += hf
+            agg["holding_value"] += hv
     total_face = round(total_face, 2)
     value = {k: round(v, 2) for k, v in value.items()}
     # 總價值取兩部位四捨五入後之和，使卡片上「A 部位＋B 部位＝總價值」精確成立

@@ -29,6 +29,17 @@ def meta():
     return fin.META
 
 
+@app.get("/api/data")
+def platform_data():
+    """Docker 版前端使用的完整研究資料，與 GitHub Pages 靜態 JSON 相同。"""
+    return {
+        "meta": fin.META,
+        "pools": fin.POOLS,
+        "bonds": fin.BONDS,
+        "cashflows": fin.CASHFLOWS,
+    }
+
+
 @app.get("/api/tokens")
 def tokens():
     return {"pools": fin.POOLS, "bonds": fin.BONDS}
@@ -98,12 +109,12 @@ def stress(pool: str = "A", mode: str = "overall", bond_id: str | None = None, b
 @app.get("/api/portfolio")
 def portfolio(qty_a: int = 100, qty_b: int = 100, supply: int = 10000):
     """投資人跨 Token 組合（第三章 F5，Page 5）：依持有單位數穿透合併計算。"""
-    if qty_a < 0 or qty_b < 0:
-        raise HTTPException(400, "持有數量不得為負數")
-    if qty_a > 1_000_000 or qty_b > 1_000_000:
-        raise HTTPException(400, "持有數量上限為 1,000,000 單位")
     if supply not in (1000, 10000, 100000):
         raise HTTPException(400, "supply 須為 1,000、10,000 或 100,000")
+    if qty_a < 0 or qty_b < 0:
+        raise HTTPException(400, "持有數量不得為負數")
+    if qty_a > supply or qty_b > supply:
+        raise HTTPException(400, f"持有數量不得超過模擬發行量 {supply:,} 單位")
     return fin.portfolio(qty_a, qty_b, supply)
 
 

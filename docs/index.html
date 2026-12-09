@@ -10,126 +10,212 @@
 <body>
 <div class="layout">
 <aside class="sidebar">
+  <p class="eyebrow">RWA 底層資產風險透明化與壓力測試平台</p>
   <h1>多資產池債券代幣化之價值傳導與金融風險分析平台</h1>
-  <p class="subtitle">RWA Asset Pool Risk Analytics Platform ｜ 研究基準日 2026/11/13 ｜ 研究模擬平台，非交易所，不提供買賣、錢包或鏈上交易功能</p>
-  <nav>
-    <button data-page="p1" class="active">Page 1　Token 總覽<small>Token Overview</small></button>
-    <button data-page="p2">Page 2　底層資產穿透<small>Asset Look-through</small></button>
-    <button data-page="p3">Page 3　集中度分析<small>Concentration Analysis</small></button>
-    <button data-page="p4">Page 4　利率壓力測試<small>Interest Rate Stress Testing</small></button>
-    <button data-page="p5">Page 5　投資人組合<small>Investor Portfolio</small></button>
+  <p class="subtitle">研究基準日 2026/11/13<br>研究模擬平台，非交易所，不提供買賣、錢包或鏈上交易功能。</p>
+  <nav aria-label="主要功能">
+    <button data-page="p1" class="active">Page 1　Token 總覽<small>先認識兩種 Token</small></button>
+    <button data-page="p2">Page 2　底層資產穿透<small>查看 Token 背後的債券</small></button>
+    <button data-page="p3">Page 3　集中度分析<small>辨識發行人與產業集中情形</small></button>
+    <button data-page="p4">Page 4　利率壓力測試<small>利率變動如何傳導至 Token</small></button>
+    <button data-page="p5">Page 5　投資人組合<small>合併持有後的整體曝險</small></button>
   </nav>
+  <div class="sidebar-note">
+    <strong>資料性質</strong>
+    <span><i class="dot real"></i>真實公開債券資料</span>
+    <span><i class="dot simulated"></i>專題模擬設定</span>
+    <span><i class="dot model"></i>金融模型計算結果</span>
+    <p>本平台未實際持有債券、未發行真實 Token；所示經濟權益為模擬設定，不代表法律所有權或實際請求權。</p>
+  </div>
 </aside>
 <main>
   <section id="p1" class="page active">
+    <p class="page-kicker">核心結果 → 結果解讀 → 詳細分析 → 計算依據</p>
     <h2>Page 1　Token 總覽</h2>
-    <p class="sub">20 檔債券組成兩個資產池，對應兩種 Token。兩池總面額同為 1 億元，但配置不同，估值與利率敏感度也不同。</p>
-    <div class="card"><h3>Token 發行量參數調整</h3>
-      <p class="muted">資產池總價值不變時，改變模擬發行單位數，每單位 Token NAV 隨之變化。預設 10,000 單位；資產池 NAV 與各債券價值不變，全站每單位 Token NAV 即時連動。</p>
-      <div class="controls">
-        <button class="chip supply-btn" data-supply="1000">1,000 單位</button>
-        <button class="chip supply-btn active" data-supply="10000">10,000 單位（預設）</button>
-        <button class="chip supply-btn" data-supply="100000">100,000 單位</button>
+    <p class="sub">先快速認識 Token A 與 Token B 的基本配置、估計價值與利率敏感度；完整欄位與模型參數收在下方，需要時再展開。</p>
+    <div class="cards token-cards" id="overview-cards"></div>
+    <div class="callout blue" id="overview-summary"></div>
+    <details class="disclosure">
+      <summary>查看計算依據：資產池估計價值、指標性淨值與經濟權益</summary>
+      <div class="disclosure-body" id="overview-basis"></div>
+    </details>
+    <div id="overview-details"></div>
+    <details class="disclosure">
+      <summary>查看完整商品比較</summary>
+      <div class="disclosure-body table-scroll" id="overview-table"></div>
+    </details>
+    <details class="disclosure">
+      <summary>進階參數設定：模擬發行量</summary>
+      <div class="disclosure-body">
+        <p class="muted">當資產池總價值固定時，增加 Token 發行量會降低每單位指標性淨值，但不會改變底層資產總價值、集中度或利率敏感度。預設為 10,000 單位，調整後全站每單位數值與持有權益同步更新。</p>
+        <div class="controls" aria-label="模擬發行量">
+          <button class="chip supply-btn" data-supply="1000">1,000 單位</button>
+          <button class="chip supply-btn active" data-supply="10000">10,000 單位（預設）</button>
+          <button class="chip supply-btn" data-supply="100000">100,000 單位</button>
+        </div>
       </div>
-    </div>
-    <div class="cards" id="overview-cards"></div>
-    <div class="card"><h3>比較表</h3><div id="overview-table"></div></div>
-    <div class="callout blue" id="nav-callout">Token NAV = Asset Pool NAV ÷ Token Supply（10,000）。Token A 每單位 10,390.12 元，Token B 每單位 10,220.63 元。</div>
+    </details>
   </section>
 
   <section id="p2" class="page">
+    <p class="page-kicker">Token → 資產池 → 底層債券 → 發行人／產業</p>
     <h2>Page 2　底層資產穿透</h2>
-    <p class="sub">一個 Token 對應多檔債券，投資人仍可向下看到每一檔底層債券的發行人、票面利率、到期日、面額、權重、折現率與估值。點一列看該債券的逐期現金流。</p>
+    <p class="sub">查看每種 Token 背後包含哪些真實債券。先看關係圖與精簡清單，點選債券節點或「查看詳情」後，再依資訊類型深入查詢。</p>
     <div class="controls">
       <label>選擇 Token <select id="look-token"><option value="A">Token A（集中型，5 檔）</option><option value="B">Token B（分散型，15 檔）</option></select></label>
     </div>
+    <div class="callout blue" id="look-summary"></div>
     <div class="chart"><div id="look-graph" style="height:360px"></div></div>
-    <p class="muted">關係圖：左側為 Token 節點，右側為其底層債券；每條線代表一檔債券屬於該資產池。</p>
-    <div id="look-table"></div>
-    <div class="card" id="bond-detail" style="margin-top:14px"><h3>債券明細</h3><p class="muted">請先點上方表格任一債券。</p></div>
-    <div class="chart"><div id="bond-chart" style="height:340px"></div></div>
+    <p class="muted">關係圖：左側為 Token 節點，右側為其底層債券；點選債券節點可同步開啟下方詳情。</p>
+    <div class="table-scroll" id="look-table"></div>
+    <div class="card detail-card" id="bond-detail" style="margin-top:14px"><h3>個別債券詳情</h3><p class="muted">請先點選關係圖節點或債券清單。</p></div>
   </section>
 
   <section id="p3" class="page">
+    <p class="page-kicker">先看集中在哪裡，再查看完整曝險</p>
     <h2>Page 3　集中度分析</h2>
-    <p class="sub">前三大曝險與期限分布（面額權重）。HHI 愈高代表愈集中。提醒：集中度較低不代表整體金融風險一定較低，利率風險與信用風險要分開看。</p>
-    <div class="cards" id="hhi-cards"></div>
+    <p class="sub">集中度指標（HHI）愈高，代表配置愈集中；它不是違約機率，集中度也不等於整體金融風險。</p>
     <div class="controls"><label>選擇 Token <select id="conc-token"><option value="A">Token A</option><option value="B">Token B</option></select></label></div>
-    <div class="chart"><h3>發行人曝險（橫向長條圖）</h3><div id="conc-chart" style="height:380px"></div></div>
-    <div class="chart"><h3>產業曝險（環形圖）</h3><div id="conc-industry-chart" style="height:360px"></div><div id="conc-industry-note"></div></div>
-    <div class="chart"><h3>HHI 比較</h3><div id="conc-hhi-chart" style="height:360px"></div></div>
-    <div id="conc-table"></div>
-    <div class="chart"><h3>前三大曝險（面額權重）</h3><div id="conc-top3"></div></div>
-    <div class="chart"><h3>期限分布（依剩餘年期，面額權重）</h3><div id="conc-maturity-chart" style="height:340px"></div><div id="conc-maturity-table"></div><p class="muted">剩餘年期以基準日 2026/11/13 起算（到期日 − 基準日）÷ 365；分組為 2 年以下、2–5 年、5–8 年、8 年以上。</p><p class="muted" id="conc-maturity-note"></p></div>
+    <div class="callout blue" id="conc-summary"></div>
+    <div class="subtabs" role="tablist" aria-label="集中度分析子功能">
+      <button class="subtab active" data-conc-tab="issuer" role="tab">發行人曝險<span id="conc-issuer-core"></span></button>
+      <button class="subtab" data-conc-tab="industry" role="tab">產業曝險<span id="conc-industry-core"></span></button>
+      <button class="subtab" data-conc-tab="maturity" role="tab">期限結構<span id="conc-maturity-core"></span></button>
+    </div>
+    <div class="tab-panel active" id="conc-panel-issuer">
+      <div class="chart"><h3>發行人曝險（橫向長條圖）</h3><div id="conc-chart" style="height:380px"></div></div>
+      <div class="chart"><h3>前三大發行人曝險（面額權重）</h3><div id="conc-top3-issuer"></div></div>
+      <details class="disclosure"><summary>查看計算依據：發行人集中度指標（HHI）</summary><div class="disclosure-body" id="conc-issuer-basis"></div></details>
+    </div>
+    <div class="tab-panel" id="conc-panel-industry">
+      <div class="chart"><h3>產業曝險（環形圖）</h3><div id="conc-industry-chart" style="height:360px"></div><div id="conc-industry-note"></div></div>
+      <div class="chart"><h3>前三大產業曝險（面額權重）</h3><div id="conc-top3-industry"></div></div>
+      <details class="disclosure"><summary>查看計算依據：產業集中度指標（HHI）</summary><div class="disclosure-body" id="conc-industry-basis"></div></details>
+    </div>
+    <div class="tab-panel" id="conc-panel-maturity">
+      <div class="chart"><h3>期限分布（依剩餘年期，面額權重）</h3><div id="conc-maturity-chart" style="height:340px"></div><div class="table-scroll" id="conc-maturity-table"></div><p class="muted">剩餘年期以基準日 2026/11/13 起算（到期日 − 基準日）÷ 365；分組為 2 年以下、2–5 年、5–8 年、8 年以上。</p><p class="muted" id="conc-maturity-note"></p></div>
+      <details class="disclosure"><summary>查看計算依據：加權平均剩餘年期與修正存續期間的差別</summary><div class="disclosure-body" id="conc-maturity-basis"></div></details>
+    </div>
+    <details class="disclosure">
+      <summary>查看詳細配置資訊：面額權重與估值權重</summary>
+      <div class="disclosure-body">
+        <p class="muted">面額權重用於本研究集中度分析，反映模擬持有面額的配置；估值權重以模型估計價值計算，會受票息、期限與折現率影響，兩者用途不同。</p>
+        <div class="table-scroll" id="conc-table"></div>
+      </div>
+    </details>
   </section>
 
   <section id="p4" class="page">
+    <p class="page-kicker">本專題核心分析：底層債券價值如何傳導至 Token</p>
     <h2>Page 4　利率壓力測試</h2>
-    <p class="sub">全部採 Full Repricing 重算每筆現金流，Duration 一階近似只並列對照。兩種估值方法的系統比較見下方「兩種估值方法比較」。</p>
-    <div class="card"><h3>Mode 1　整體利率情境</h3>
+    <p class="sub">主要結果採現金流重新折現法，逐筆重算底層債券現金流；修正存續期間近似法只放在進階模型比較。</p>
+    <div class="card control-card">
       <div class="controls">
-        <label>Token <select id="m1-token"><option value="A">Token A</option><option value="B">Token B</option></select></label>
-        <label class="slider-wrap">利率變動 <b id="m1-bps-label">+100 bps</b>
-          <input id="m1-slider" type="range" min="-200" max="200" step="25" value="100">
+        <label>Token <select id="p4-token"><option value="A">Token A</option><option value="B">Token B</option></select></label>
+        <label class="slider-wrap">整體利率變動 <b id="p4-bps-label">+100 bps</b>
+          <input id="p4-slider" type="range" min="-200" max="200" step="25" value="100">
           <span class="slider-ticks"><span>-200</span><span>-100</span><span>0</span><span>+100</span><span>+200</span></span>
         </label>
       </div>
-      <div id="m1-result"></div>
+      <p class="muted">上方 Token 與整體利率情境同時套用於「整體壓力測試」與「損失來源分析」；個別債券衝擊另有專屬設定。</p>
     </div>
-    <div class="card" style="margin-top:14px"><h3>Mode 2　個別債券折現率衝擊情境</h3>
-      <p class="muted">只調一檔底層債券的折現率，其餘不變。拖拉條或自行輸入數值（-200 至 +200 bps，每 25 bps 一格），結果與敏感度曲線即時更新；下方圖表顯示只調該債券時，每單位 Token NAV 隨折現率變動的 Full Repricing 曲線。</p>
-      <div class="controls">
-        <label>Token <select id="m2-token"><option value="A">Token A</option><option value="B">Token B</option></select></label>
-        <label>債券 <select id="m2-bond"></select></label>
-        <label class="slider-wrap">折現率變動 <b id="m2-bps-label">+100 bps</b>
-          <input id="m2-slider" type="range" min="-200" max="200" step="25" value="100">
-          <span class="slider-ticks"><span>-200</span><span>-100</span><span>0</span><span>+100</span><span>+200</span></span>
-        </label>
-        <label>或輸入 <input id="m2-bps" type="number" value="100" step="25" min="-200" max="200" style="width:110px"> bps</label>
-        <button class="btn" id="m2-run">執行</button>
+    <div class="subtabs four" role="tablist" aria-label="利率壓力測試子功能">
+      <button class="subtab active" data-p4-tab="overall" role="tab">整體壓力測試<span>整個 Token 會受到多少影響？</span></button>
+      <button class="subtab" data-p4-tab="single" role="tab">個別債券衝擊<span>單一債券如何影響 Token？</span></button>
+      <button class="subtab" data-p4-tab="contrib" role="tab">損失來源分析<span>價值變動主要來自哪些債券？</span></button>
+      <button class="subtab" data-p4-tab="methods" role="tab">進階模型比較<span>兩種計算方法有何差異？</span></button>
+    </div>
+
+    <div class="tab-panel active" id="p4-panel-overall">
+      <div class="cards metric-cards" id="m1-core"></div>
+      <div class="callout blue" id="m1-explain"></div>
+      <details class="disclosure"><summary>查看詳細分析：資產池與近似法對照</summary><div class="disclosure-body table-scroll" id="m1-result"></div></details>
+      <details class="disclosure"><summary>查看計算依據：現金流重新折現與 Token 價值變動</summary><div class="disclosure-body" id="m1-basis"></div></details>
+    </div>
+
+    <div class="tab-panel" id="p4-panel-single">
+      <div class="card">
+        <h3>個別債券折現率衝擊設定</h3>
+        <p class="muted">只調整一檔底層債券的折現率，其餘債券維持基準估計價值。</p>
+        <div class="controls">
+          <label>債券 <select id="m2-bond"></select></label>
+          <label class="slider-wrap">折現率變動 <b id="m2-bps-label">+100 bps</b>
+            <input id="m2-slider" type="range" min="-200" max="200" step="25" value="100">
+            <span class="slider-ticks"><span>-200</span><span>-100</span><span>0</span><span>+100</span><span>+200</span></span>
+          </label>
+          <label>或輸入 <input id="m2-bps" type="number" value="100" step="25" min="-200" max="200" style="width:110px"> bps</label>
+          <button class="btn" id="m2-run">執行</button>
+        </div>
       </div>
-      <div id="m2-result"></div>
-      <div class="chart"><div id="m2-chart" style="height:360px"></div></div>
-      <div id="m2-summary"></div>
+      <div id="m2-flow"></div>
+      <div class="callout blue" id="m2-explain"></div>
+      <details class="disclosure"><summary>查看詳細分析：債券、資產池與 Token 數值</summary><div class="disclosure-body table-scroll" id="m2-result"></div></details>
+      <details class="disclosure"><summary>查看各檔債券獨立衝擊結果（固定 +100 bps）</summary><div class="disclosure-body"><p class="muted">下表固定採用每檔債券單獨 +100 bps，不會隨上方個別債券拉條改變。</p><div class="table-scroll" id="m2-summary"></div></div></details>
+      <details class="disclosure"><summary>查看計算依據：個別債券價值傳導</summary><div class="disclosure-body" id="m2-basis"></div></details>
     </div>
-    <div class="card" style="margin-top:14px"><h3 id="contrib-heading">貢獻分析（整體 +100 bps，數據隨 Mode 1 變動）</h3>
-      <p class="muted">數據與Mode 1 同步。</p>
-      <div class="controls"><label>Token <select id="contrib-token"><option value="A">Token A</option><option value="B">Token B</option></select></label></div>
+
+    <div class="tab-panel" id="p4-panel-contrib">
+      <h3 id="contrib-heading">損失來源分析</h3>
+      <div class="cards metric-cards" id="contrib-summary"></div>
+      <div class="callout blue" id="contrib-explain"></div>
       <div class="chart"><div id="contrib-chart" style="height:360px"></div></div>
-      <div id="contrib-table"></div>
+      <details class="disclosure"><summary>查看完整價值變動貢獻明細</summary><div class="disclosure-body table-scroll" id="contrib-table"></div></details>
+      <details class="disclosure"><summary>查看計算依據：個別債券貢獻金額與比例</summary><div class="disclosure-body" id="contrib-basis"></div></details>
     </div>
-    <div class="card" style="margin-top:14px"><h3>兩種估值方法比較（Duration 近似法 vs 現金流重新折現法）</h3>
-      <p class="muted">Duration 近似法是一階線性近似、未納入凸性，bps 愈大誤差愈大；重新折現法可反映非線性關係，但不代表真實市場成交價格；僅衡量市場基準利率變動，不納入信用利差、違約、流動性。</p>
-      <div class="controls"><label>Token <select id="methods-token"><option value="A">Token A</option><option value="B">Token B</option></select></label></div>
-      <div id="methods-table"></div>
-      <div class="chart"><div id="methods-chart" style="height:420px"></div></div>
+
+    <div class="tab-panel" id="p4-panel-methods">
+      <div class="cards metric-cards" id="methods-core"></div>
+      <div class="callout blue" id="methods-explain"></div>
+      <div class="table-scroll" id="methods-table"></div>
+      <details class="disclosure"><summary>查看完整比較圖</summary><div class="disclosure-body"><div class="chart"><div id="methods-chart" style="height:420px"></div></div></div></details>
+      <details class="disclosure"><summary>查看計算依據：修正存續期間近似法與現金流重新折現法</summary><div class="disclosure-body" id="methods-basis"></div></details>
     </div>
   </section>
 
   <section id="p5" class="page">
+    <p class="page-kicker">從單一 Token 延伸至投資人整體曝險</p>
     <h2>Page 5　投資人跨 Token 組合</h2>
-    <p class="sub">模擬同時持有 Token A 與 Token B，系統依各 Token 的按比例經濟權益向下穿透至所有底層債券，重新彙整投資人整體持有價值、合併後的發行人與產業曝險、整合集中度及整體利率敏感度，呈現跨 Token 持有情境下的共同底層風險。比較 Token A 與 Token B 本身的差異見 Page 1 比較表。</p>
-    <div class="card"><h3>模擬持有數量</h3>
+    <p class="sub">輸入模擬持有數量後，系統穿透至所有底層債券，重新彙整合併價值、共同曝險、集中度與利率敏感度。</p>
+    <div class="card">
+      <h3>模擬持有數量</h3>
       <p class="muted" id="pf-supply-note"></p>
       <div class="controls">
-        <label>持有 Token A <input id="pf-qty-a" type="number" value="100" min="0" max="1000000" step="1" style="width:130px"> 單位</label>
-        <label>持有 Token B <input id="pf-qty-b" type="number" value="100" min="0" max="1000000" step="1" style="width:130px"> 單位</label>
+        <label>持有 Token A <input id="pf-qty-a" type="number" value="100" min="0" max="10000" step="1" style="width:130px"> 單位</label>
+        <label>持有 Token B <input id="pf-qty-b" type="number" value="100" min="0" max="10000" step="1" style="width:130px"> 單位</label>
         <button class="chip pf-preset" data-a="100" data-b="100">各 100 單位</button>
         <button class="chip pf-preset" data-a="500" data-b="500">各 500 單位</button>
         <button class="chip pf-preset" data-a="1000" data-b="0">只持有 A 1,000</button>
         <button class="chip pf-preset" data-a="0" data-b="1000">只持有 B 1,000</button>
       </div>
+      <p class="form-error" id="pf-error" role="alert"></p>
     </div>
-    <div class="cards" id="pf-summary"></div>
-    <div class="chart"><h3>合併發行人曝險（面額權重）</h3><div id="pf-issuer-chart" style="height:380px"></div></div>
-    <div id="pf-issuer-table"></div>
-    <div class="chart"><h3>合併產業曝險（環形圖）</h3><div id="pf-industry-chart" style="height:360px"></div><div id="pf-industry-note"></div></div>
-    <div class="chart"><h3>合併前三大曝險（面額權重）</h3><div id="pf-top3"></div></div>
-    <div class="chart"><h3>利率壓力測試（整體利率平行上移）</h3><div id="pf-stress-table"></div></div>
+    <div class="cards metric-cards" id="pf-summary"></div>
     <div class="callout" id="pf-insight"></div>
+    <div class="chart" id="pf-industry-card"><h3>合併產業曝險（面額權重）</h3><div id="pf-industry-chart" style="height:360px"></div><div id="pf-industry-note"></div></div>
+    <div class="subtabs four" role="tablist" aria-label="投資組合詳細分析">
+      <button class="subtab active" data-p5-tab="holdings" role="tab">持有部位分析<span>各 Token 價值與權重</span></button>
+      <button class="subtab" data-p5-tab="issuer" role="tab">合併發行人曝險<span>分布、HHI 與前三大</span></button>
+      <button class="subtab" data-p5-tab="industry" role="tab">合併產業曝險<span>HHI 與前三大產業</span></button>
+      <button class="subtab" data-p5-tab="rate" role="tab">利率風險分析<span>Duration 與壓力測試</span></button>
+    </div>
+    <div class="tab-panel active" id="pf-panel-holdings"><div class="table-scroll" id="pf-holdings"></div></div>
+    <div class="tab-panel" id="pf-panel-issuer">
+      <div class="chart"><h3>合併發行人曝險（面額權重）</h3><div id="pf-issuer-chart" style="height:380px"></div></div>
+      <div class="chart"><h3>合併前三大發行人曝險</h3><div id="pf-top3-issuer"></div></div>
+      <details class="disclosure"><summary>查看完整底層資產持有明細</summary><div class="disclosure-body table-scroll" id="pf-issuer-table"></div></details>
+    </div>
+    <div class="tab-panel" id="pf-panel-industry">
+      <div class="chart"><h3>合併前三大產業曝險</h3><div id="pf-top3-industry"></div></div>
+      <div class="table-scroll" id="pf-industry-table"></div>
+    </div>
+    <div class="tab-panel" id="pf-panel-rate">
+      <div class="chart"><h3>利率壓力測試（整體利率平行變動）</h3><div class="table-scroll" id="pf-stress-table"></div></div>
+    </div>
+    <details class="disclosure"><summary>查看計算依據：穿透持有、合併權重、HHI、Duration 與壓力測試</summary><div class="disclosure-body" id="pf-basis"></div></details>
   </section>
+  <footer>研究基準日：2026/11/13。所有估計價值與壓力測試結果均為模型模擬，不代表實際市場成交價格、投資損益或投資建議。</footer>
 </main>
 </div>
-<script src="app.js?v=20261207-3"></script>
+<script src="app.js?v=20261209-1"></script>
 </body>
 </html>
