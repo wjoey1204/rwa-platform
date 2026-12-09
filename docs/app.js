@@ -509,6 +509,15 @@ function renderM2Summary(){
     table(['債券','基準估計價值','價值變動','每單位變動','佔整體 +100 bps 變動','獨立衝擊後指標性淨值','變動率'],
       rows.map(r=>[r.bond_id,money(r.base_value),signedMoney(r.delta),signedMoney(r.per_unit),r.share.toFixed(2)+'%',money(r.post_token_nav),fmtBpsPct(r.post_delta_pct)]));
 }
+function contributionExplain(pool,bps,top,top2Share){
+  const change=bps>0?'損失':'價值增加';
+  let concentration;
+  if(top.share_pct>=40||top2Share>=70) concentration='高度集中於少數底層債券';
+  else if(top.share_pct>=25||top2Share>=50) concentration='明顯集中於少數底層債券';
+  else if(top.share_pct>=15||top2Share>=35) concentration='有一定集中程度，但仍由多檔債券共同形成';
+  else concentration='較為分散，沒有單一債券主導整體結果';
+  return `<strong>結果解讀：</strong>Token ${pool} 在 ${fmtSignedBps(bps)} 情境下，${change}${concentration}；最大單一來源為 ${top.bond_id}（${top.issuer}），占 ${top.share_pct.toFixed(2)}%，前兩大合計占 ${top2Share.toFixed(2)}%。`;
+}
 function renderContrib(){
   const pool=p4Pool(), d=contribution(pool,p4Bps);
   const isLoss=p4Bps>0, isGain=p4Bps<0;
@@ -523,7 +532,7 @@ function renderContrib(){
       metricCard('前兩大貢獻比例',top2Share.toFixed(2)+'%',d.rows.slice(0,2).map(r=>r.bond_id).join('、'));
   document.getElementById('contrib-explain').innerHTML=p4Bps===0
     ? '<strong>結果解讀：</strong>目前利率情境為 0 bps，各債券沒有價值變動，貢獻比例不適用。'
-    : `<strong>結果解讀：</strong>此情境下的價值${isLoss?'損失':'增加'}主要集中於少數底層債券，${top.bond_id} 占 ${top.share_pct.toFixed(2)}%，前兩大合計占 ${top2Share.toFixed(2)}%，顯示不同債券對整體資產池的影響程度並不相同。`;
+    : contributionExplain(pool,p4Bps,top,top2Share);
   if(p4Tab==='contrib'){
     Plotly.newPlot('contrib-chart',[{x:d.rows.map(r=>r.bond_id),y:d.rows.map(r=>r.delta),type:'bar',
       name:'價值變動（元）',marker:{color:isLoss?'#b03a2e':isGain?'#0e8a6d':'#5d6d7e'}}],
@@ -539,10 +548,10 @@ function renderContrib(){
       `<p class="muted">對應書面報告 5.4、5.5、6.3.2。Token 與利率情境與整體壓力測試同步。</p>`;
 }
 function methodComparison(pool,bps){
-  const base=POOLS[pool], point=stressSeries(pool).points.find(p=>p.bps===bps);
+  const base=POOLS[pool], overall=stressOverall(pool,bps);
   const durationDelta=-base.modified_duration*(bps/10000)*base.pool_nav;
-  const fullDelta=point.pool_nav-base.pool_nav;
-  return {bps,duration_pct:point.delta_pct_duration,full_pct:point.delta_pct_full,
+  const fullDelta=overall.delta_pool_nav;
+  return {bps,duration_pct:overall.duration_approx_pct,full_pct:overall.delta_pct,
     duration_delta:durationDelta,full_delta:fullDelta,diff:Math.abs(durationDelta-fullDelta),
     diff_wan:Math.abs(durationDelta-fullDelta)/10000};
 }

@@ -181,6 +181,41 @@ vm.runInContext(src + `
   ok(plotCalls.some(c=>c.id==='methods-chart'),'展開後才渲染完整比較圖');
   els['p4-slider'].value='100'; els['p4-slider'].handlers.input(); p4Tabs[0].onclick();
 
+  // 5b. Page 4 全部 25 bps 間隔情境：A/B 各 17 種，共 34 組
+  methodsDetails.open=false;
+  for(const pool of ['A','B']){
+    els['p4-token'].value=pool;
+    for(let bps=-200; bps<=200; bps+=25){
+      const overall=T.stressOverall(pool,bps);
+      const methods=T.methodComparison(pool,bps);
+      const contrib=T.contribution(pool,bps);
+      eq(methods.full_pct,overall.delta_pct,`Token ${pool} ${bps} bps 進階比較重新折現同步`);
+      eq(methods.duration_pct,overall.duration_approx_pct,`Token ${pool} ${bps} bps 進階比較近似法同步`);
+      eq(methods.full_delta,overall.delta_pool_nav,`Token ${pool} ${bps} bps 進階比較金額同步`);
+      approx(contrib.total_delta,overall.delta_pool_nav,0.1,`Token ${pool} ${bps} bps 貢獻總額同步`);
+      els['p4-slider'].value=String(bps); els['p4-slider'].handlers.input();
+      includes('methods-core',(bps>0?'+':'')+bps+' bps',`Token ${pool} ${bps} bps 進階比較畫面同步`);
+      includes('contrib-heading',(bps>0?'+':'')+bps+' bps',`Token ${pool} ${bps} bps 貢獻分析畫面同步`);
+      if(bps===0){
+        includes('contrib-explain','貢獻比例不適用',`Token ${pool} 0 bps 貢獻說明`);
+      }else{
+        includes('contrib-explain',contrib.rows[0].bond_id,`Token ${pool} ${bps} bps 貢獻解讀含最大來源`);
+        includes('contrib-explain',contrib.rows[0].share_pct.toFixed(2)+'%',`Token ${pool} ${bps} bps 貢獻解讀含最大比例`);
+      }
+    }
+  }
+  els['p4-token'].value='A'; els['p4-slider'].value='100'; els['p4-slider'].handlers.input();
+  includes('contrib-explain','高度集中於少數底層債券','A +100 貢獻解讀應指出高度集中');
+  includes('contrib-explain','BND011','A +100 最大損失來源');
+  includes('contrib-explain','46.43%','A +100 最大損失比例');
+  includes('contrib-explain','74.41%','A +100 前兩大損失比例');
+  els['p4-token'].value='B'; els['p4-slider'].handlers.input();
+  includes('contrib-explain','較為分散，沒有單一債券主導','B +100 貢獻解讀應指出較分散');
+  includes('contrib-explain','BND020','B +100 最大損失來源');
+  includes('contrib-explain','12.07%','B +100 最大損失比例');
+  includes('contrib-explain','23.44%','B +100 前兩大損失比例');
+  els['p4-token'].value='A'; els['p4-slider'].value='100'; els['p4-slider'].handlers.input(); p4Tabs[0].onclick();
+
   // 6. Page 5 核心結果、洞察、驗證、零持有與單一 Token
   els['pf-qty-a'].value='100'; els['pf-qty-b'].value='100'; T.renderPortfolio();
   includes('pf-summary','2,061,074.67'); includes('pf-summary','金融保險');
@@ -216,7 +251,7 @@ vm.runInContext(src + `
   eq(docsHtml,frontHtml,'docs/frontend index.html 同步');
   eq(docsCss,frontCss,'docs/frontend styles.css 同步');
   ok(frontJs.includes("fetch('/api/data')"),'Docker 版由 /api/data 載入資料');
-  ok(docsHtml.includes('app.js?v=20261209-1'),'script 版本已更新');
+  ok(docsHtml.includes('app.js?v=20261209-2'),'script 版本已更新');
   ok(docsHtml.indexOf('overview-cards')<docsHtml.indexOf('supply-btn'),'發行量設定已移至核心卡片後方');
   ok(!docsHtml.includes('id="m2-chart"'),'HTML 已移除個別債券敏感度曲線');
   ok(!docsHtml.includes('id="conc-hhi-chart"'),'HTML 已移除 HHI 比較圖');
