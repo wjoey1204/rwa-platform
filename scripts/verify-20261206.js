@@ -18,7 +18,7 @@ function makeEl(id) {
   const defaults = {
     'look-token':'A','conc-token':'A','p4-token':'A','m2-bond':'BND011',
     'm2-bps':'100','p4-slider':'100','m2-slider':'100',
-    'pf-qty-a':'100','pf-qty-b':'100'
+    'pf-qty-a':'100','pf-qty-b':'100','exit-sell-qty':'30','exit-premium':'-2','exit-capacity':'20','exit-funds':'90000'
   };
   return {
     id, innerHTML:'', textContent:'', value:defaults[id] || '',
@@ -84,7 +84,7 @@ vm.runInContext(src + `
   tokenNav,setSupply,weightedAvgYears,stressOverall,stressSingle,stressSeries,
   contribution,concentrationRows,methodComparison,computePortfolio,parseQty,validateQty,
   renderOverview,renderLook,showBond,renderConc,runM1,runM2,renderM2Summary,
-  renderContrib,renderMethods,renderMethodsChart,renderPortfolio
+  renderContrib,renderMethods,renderMethodsChart,renderPortfolio,exitScenario,renderExit,loadExitDemo,startRedemption,advanceRedemption
 };`, sandbox, {filename:'docs/app.js'});
 
 (async()=>{
@@ -216,6 +216,26 @@ vm.runInContext(src + `
   includes('contrib-explain','23.44%','B +100 前兩大損失比例');
   els['p4-token'].value='A'; els['p4-slider'].value='100'; els['p4-slider'].handlers.input(); p4Tabs[0].onclick();
 
+  // 5c. 代幣流通與贖回情境驗收案例
+  const exitDemo=T.exitScenario(9732,30,-2,20);
+  approx(exitDemo.tradePrice,9537.36,0.01,'示範成交單價');
+  approx(exitDemo.proceeds,190747.20,0.01,'示範出售所得');
+  eq(exitDemo.unfilled,10,'示範未成交單位');
+  approx(exitDemo.fillRate,66.67,0.01,'示範成交率');
+  approx(exitDemo.discountLoss,3892.80,0.01,'示範折價損失');
+  approx(T.exitScenario(9732,30,-2,30).proceeds,286120.80,0.01,'全數成交出售所得');
+
+  T.loadExitDemo();
+  includes('exit-summary','190,747.20','示範出售所得畫面');
+  includes('exit-summary','66.67%','示範成交率畫面');
+  T.startRedemption(); T.advanceRedemption(2); T.advanceRedemption(4);
+  includes('exit-redemption','97,320','贖回應付金額');
+  includes('exit-redemption','7,320','贖回資金缺口');
+  includes('exit-redemption','待付款','資金不足待付款');
+  els['exit-funds'].value='100000'; T.renderExit();
+  includes('exit-redemption','全額已付','資金足夠全額已付');
+  els['p4-token'].value='A'; els['p4-slider'].value='100'; els['p4-slider'].handlers.input(); p4Tabs[0].onclick();
+
   // 6. Page 5 核心結果、洞察、驗證、零持有與單一 Token
   els['pf-qty-a'].value='100'; els['pf-qty-b'].value='100'; T.renderPortfolio();
   includes('pf-summary','2,061,074.67'); includes('pf-summary','金融保險');
@@ -251,7 +271,9 @@ vm.runInContext(src + `
   eq(docsHtml,frontHtml,'docs/frontend index.html 同步');
   eq(docsCss,frontCss,'docs/frontend styles.css 同步');
   ok(frontJs.includes("fetch('/api/data')"),'Docker 版由 /api/data 載入資料');
-  ok(docsHtml.includes('app.js?v=20261209-2'),'script 版本已更新');
+  ok(docsHtml.includes('app.js?v=20261218-1'),'script 版本已更新');
+  ok(docsHtml.includes('代幣流通與贖回情境'),'HTML 含代幣流通與贖回情境');
+  ok(docsHtml.includes('載入示範'),'HTML 含載入示範');
   ok(docsHtml.indexOf('overview-cards')<docsHtml.indexOf('supply-btn'),'發行量設定已移至核心卡片後方');
   ok(!docsHtml.includes('id="m2-chart"'),'HTML 已移除個別債券敏感度曲線');
   ok(!docsHtml.includes('id="conc-hhi-chart"'),'HTML 已移除 HHI 比較圖');

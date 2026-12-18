@@ -89,6 +89,7 @@ button.chip.active{background:var(--accent);color:#fff;border-color:var(--accent
 .flow-step .metric-label{min-height:38px}
 .flow-step .flow-value{font-size:20px;font-weight:750;margin-top:6px;font-variant-numeric:tabular-nums}
 .flow-arrow{align-self:center;color:var(--accent);font-size:22px;font-weight:800}
+.exit-card{margin:14px 0}.exit-card>h3{margin-top:18px}.exit-card>h3:first-child{margin-top:0}button.btn:disabled,button.chip:disabled{opacity:.45;cursor:not-allowed}
 .form-error{display:none;color:var(--danger);font-weight:650;line-height:1.6;margin:8px 0 0}
 .form-error.show{display:block}
 footer{color:var(--muted);font-size:12px;line-height:1.7;padding:18px 2px}

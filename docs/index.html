@@ -129,6 +129,33 @@
     <div class="tab-panel active" id="p4-panel-overall">
       <div class="cards metric-cards" id="m1-core"></div>
       <div class="callout blue" id="m1-explain"></div>
+      <div class="card exit-card" id="exit-scenario">
+        <h3>代幣流通與贖回情境（平台延伸情境）</h3>
+        <p class="muted">沿用上方 Token、利率衝擊與壓測後每單位指標性淨值，試算次級市場出售能先取得多少，以及未成交部位申請贖回後款項能否到位。折溢價、可成交量與交割資金皆為情境假設，不是真實市場成交或贖回紀錄。</p>
+        <div class="controls">
+          <label>欲出售 <input id="exit-sell-qty" type="number" value="30" min="0" step="1" style="width:110px"> 單位</label>
+          <label>折溢價率 <input id="exit-premium" type="number" value="-2" step="0.1" style="width:110px"> %</label>
+          <label>假設可成交量 <input id="exit-capacity" type="number" value="20" min="0" step="1" style="width:120px"> 單位</label>
+          <button class="btn" id="exit-demo" type="button">載入示範</button>
+        </div>
+        <p class="form-error" id="exit-error" role="alert"></p>
+        <div class="cards metric-cards" id="exit-summary"></div>
+        <div class="callout" id="exit-explain"></div>
+        <details class="disclosure"><summary>查看計算依據：出售價格、成交量與折價差額</summary><div class="disclosure-body" id="exit-basis"></div></details>
+        <h3>未成交部位模擬贖回</h3>
+        <p class="muted">模擬假設：持有人符合資格、贖回開放、單筆全額付款、費用為零。確認應付後金額鎖定；若要改 Token、數量或利率，請另建一筆情境。</p>
+        <div class="controls">
+          <button class="btn" id="exit-redeem-start" type="button">以未成交部位試算贖回</button>
+          <label>可用交割資金 <input id="exit-funds" type="number" value="90000" min="0" step="1" style="width:140px"> 元</label>
+        </div>
+        <div class="controls" aria-label="贖回流程階段">
+          <button class="chip" id="exit-stage-0" type="button">T+0 提出申請</button>
+          <button class="chip" id="exit-stage-2" type="button">T+2 確認應付</button>
+          <button class="chip" id="exit-stage-4" type="button">T+4 檢查交割</button>
+          <button class="chip" id="exit-redeem-reset" type="button">另建一筆情境</button>
+        </div>
+        <div id="exit-redemption"></div>
+      </div>
       <details class="disclosure"><summary>查看詳細分析：資產池與近似法對照</summary><div class="disclosure-body table-scroll" id="m1-result"></div></details>
       <details class="disclosure"><summary>查看計算依據：現金流重新折現與 Token 價值變動</summary><div class="disclosure-body" id="m1-basis"></div></details>
     </div>
@@ -216,6 +243,6 @@
   <footer>研究基準日：2026/11/13。所有估計價值與壓力測試結果均為模型模擬，不代表實際市場成交價格、投資損益或投資建議。</footer>
 </main>
 </div>
-<script src="app.js?v=20261209-2"></script>
+<script src="app.js?v=20261218-1"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ const fmtPct = (x,d=2) => (x*100).toFixed(d)+'%';
 const fmtBpsPct = x => x.toFixed(2)+'%';
 const fmtSignedBps = v => (v>0?'+':'')+v+' bps';
 const money = n => '$ '+fmt$(n);
+const money2 = n => '$ '+new Intl.NumberFormat('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 const signedMoney = n => (n>0?'+':n<0?'−':'')+'$ '+fmt$(Math.abs(n));
 const deltaClass = n => n<0?'neg':n>0?'pos':'';
 const tag = (type,label) => `<span class="tag ${type}">${label}</span>`;
@@ -460,6 +461,116 @@ function runM1(){
     formula(`價值變動率 = ${fmt$(d.delta_pool_nav)} ÷ ${fmt$(d.base_pool_nav)} = ${fmtBpsPct(d.delta_pct)}`)+
     `<p class="muted">Δy = ${fmtSignedBps(p4Bps)} = ${(p4Bps/10000).toFixed(4)}。對應書面報告 5.4、5.5、6.3.2；僅模擬折現率平行變動，不納入信用利差、違約與流動性。</p>`;
 }
+
+let exitRedemption=null;
+function exitScenario(nav,sellQty,premiumPct,capacity){
+  const tradePrice=nav*(1+premiumPct/100);
+  const filled=Math.min(sellQty,capacity);
+  const unfilled=sellQty-filled;
+  return {nav,sellQty,premiumPct,capacity,tradePrice,filled,unfilled,
+    proceeds:tradePrice*filled,fillRate:sellQty?filled/sellQty*100:0,
+    discountLoss:(nav-tradePrice)*filled,indicativeValue:nav*sellQty};
+}
+function exitInputs(){
+  const sellRaw=document.getElementById('exit-sell-qty').value;
+  const capRaw=document.getElementById('exit-capacity').value;
+  const premium=Number(document.getElementById('exit-premium').value);
+  const sell=Number(sellRaw), capacity=Number(capRaw);
+  let error='';
+  if(sellRaw===''||!Number.isInteger(sell)||sell<0) error='欲出售單位數必須是非負整數。';
+  else if(capRaw===''||!Number.isInteger(capacity)||capacity<0) error='假設可成交量必須是非負整數。';
+  else if(!Number.isFinite(premium)||premium<=-100) error='折溢價率必須大於 -100%。';
+  return {sell,capacity,premium,error};
+}
+function currentExit(){
+  const pool=p4Pool(), d=stressOverall(pool,p4Bps), inp=exitInputs();
+  return {pool,bps:p4Bps,nav:d.new_token_nav,...inp,
+    result:inp.error?null:exitScenario(d.new_token_nav,inp.sell,inp.premium,inp.capacity)};
+}
+function renderExit(){
+  const x=currentExit(), err=document.getElementById('exit-error');
+  err.textContent=x.error; err.classList.toggle('show',!!x.error);
+  const startBtn=document.getElementById('exit-redeem-start');
+  if(x.error){
+    document.getElementById('exit-summary').innerHTML=metricCard('請調整輸入','—',x.error);
+    document.getElementById('exit-explain').innerHTML='<strong>結果解讀：</strong>輸入修正後即可試算出售與未成交部位。';
+    document.getElementById('exit-basis').innerHTML='';
+    startBtn.disabled=true;
+  }else{
+    const r=x.result;
+    document.getElementById('exit-summary').innerHTML=
+      metricCard('壓測後每單位指標性淨值',money2(r.nav),'Token '+x.pool+'　'+fmtSignedBps(x.bps))+
+      metricCard('假設成交單價',money2(r.tradePrice),'折溢價率 '+(r.premiumPct>0?'+':'')+r.premiumPct+'%')+
+      metricCard('模擬出售所得',money2(r.proceeds),'成交 '+fmtInt(r.filled)+' / '+fmtInt(r.sellQty)+' 單位')+
+      metricCard('成交率',r.fillRate.toFixed(2)+'%','未成交 '+fmtInt(r.unfilled)+' 單位仍列在持倉')+
+      metricCard(r.discountLoss>=0?'已成交部位折價損失':'已成交部位溢價收益',money2(Math.abs(r.discountLoss)),'與指標性淨值之差額')+
+      metricCard('整筆指標性價值',money2(r.indicativeValue),fmtInt(r.sellQty)+' 單位 × '+money2(r.nav));
+    document.getElementById('exit-explain').innerHTML='<strong>結果解讀：</strong>'+
+      `欲出售 ${fmtInt(r.sellQty)} 單位中，假設可成交 ${fmtInt(r.capacity)} 單位，實際模擬成交 ${fmtInt(r.filled)} 單位，先取得 ${money2(r.proceeds)}；`+
+      (r.unfilled>0?`其餘 ${fmtInt(r.unfilled)} 單位未成交、仍列在持倉，可帶入下方贖回試算。`:'本次假設下全數成交，沒有未成交部位。')+
+      ' 本試算採單一價格、給定可成交量、未計交易費。';
+    document.getElementById('exit-basis').innerHTML=
+      formula(`假設成交單價 = ${fmt$(r.nav)} × (1 + (${r.premiumPct}%)) = ${fmt$(r.tradePrice)} 元`)+
+      formula(`模擬成交量 = min(${fmtInt(r.sellQty)}, ${fmtInt(r.capacity)}) = ${fmtInt(r.filled)} 單位`)+
+      formula(`出售金額 = ${fmt$(r.tradePrice)} × ${fmtInt(r.filled)} = ${fmt$(r.proceeds)} 元`)+
+      formula(`成交率 = ${fmtInt(r.filled)} ÷ ${fmtInt(r.sellQty)} = ${r.fillRate.toFixed(2)}%`)+
+      formula(`${r.discountLoss>=0?'折價損失':'溢價收益'} = |${fmt$(r.nav)} − ${fmt$(r.tradePrice)}| × ${fmtInt(r.filled)} = ${fmt$(Math.abs(r.discountLoss))} 元`)+
+      '<p class="muted">折溢價與可成交量為比較用假設，未以真實成交紀錄回測。</p>';
+    startBtn.disabled=r.unfilled<=0||!!exitRedemption;
+    startBtn.textContent=r.unfilled>0?`以未成交 ${fmtInt(r.unfilled)} 單位試算贖回`:'全數成交，無未成交部位';
+  }
+  renderRedemption();
+}
+function renderRedemption(){
+  const box=document.getElementById('exit-redemption');
+  const stageBtns=[0,2,4].map(n=>document.getElementById('exit-stage-'+n));
+  if(!exitRedemption){
+    box.innerHTML='<p class="muted">尚未建立贖回申請。先完成上方出售試算，再以未成交部位建立申請。</p>';
+    stageBtns.forEach(b=>{b.disabled=true;b.classList.remove('active');});
+    return;
+  }
+  const r=exitRedemption, funds=Number(document.getElementById('exit-funds').value);
+  const fundsValid=Number.isFinite(funds)&&funds>=0;
+  let status='已提出申請，尚未確認應付金額。', paid=0, gap=null;
+  if(r.stage>=2){
+    if(r.stage>=4&&fundsValid&&funds>=r.amount){status='交割資金足夠，模擬全額已付。';paid=r.amount;gap=0;}
+    else if(r.stage>=4&&fundsValid){status='交割資金不足，整筆維持待付款，不作部分付款。';gap=r.amount-funds;}
+    else status='應付金額已確認並鎖定，等待交割檢查。';
+  }
+  stageBtns.forEach((b,i)=>{const stage=[0,2,4][i];b.disabled=stage<=r.stage||(r.stage>=4&&fundsValid&&funds>=r.amount);b.classList.toggle('active',stage===r.stage);});
+  box.innerHTML='<div class="cards metric-cards">'+
+    metricCard('贖回申請','Token '+r.pool,fmtInt(r.units)+' 單位　'+fmtSignedBps(r.bps)+' 情境')+
+    metricCard('每單位指標性淨值',money2(r.nav),'申請時估值情境')+
+    metricCard(r.stage>=2?'已確認應付金額（鎖定）':'預估應付金額',money2(r.amount),fmtInt(r.units)+' 單位 × '+money2(r.nav))+
+    metricCard('已付金額',money2(paid),r.stage>=4?(paid?'全額已付':'待付款'):'尚未交割')+
+    (gap===null?'':metricCard('資金缺口',money2(gap),'可用交割資金 '+money2(funds)))+
+    '</div><div class="callout blue"><strong>贖回狀態：</strong>'+status+
+    (fundsValid?'':' 可用交割資金必須是非負數。')+
+    ' 贖回待收款與出售折價損失是不同概念，不可混為同一種損失。</div>';
+}
+function startRedemption(){
+  const x=currentExit();
+  if(x.error||!x.result||x.result.unfilled<=0||exitRedemption) return;
+  exitRedemption={pool:x.pool,bps:x.bps,nav:x.nav,units:x.result.unfilled,amount:x.nav*x.result.unfilled,stage:0};
+  renderExit();
+}
+function advanceRedemption(stage){
+  if(!exitRedemption||stage<=exitRedemption.stage) return;
+  exitRedemption.stage=stage;
+  renderRedemption();
+}
+function loadExitDemo(){
+  document.getElementById('p4-token').value='B';
+  p4Bps=100;
+  document.getElementById('p4-slider').value='100';
+  document.getElementById('p4-bps-label').textContent='+100 bps';
+  document.getElementById('exit-sell-qty').value='30';
+  document.getElementById('exit-premium').value='-2';
+  document.getElementById('exit-capacity').value='20';
+  document.getElementById('exit-funds').value='90000';
+  exitRedemption=null;
+  fillM2Bonds();runM1();renderContrib();renderMethods();renderExit();
+}
 function fillM2Bonds(){
   const pool=p4Pool(), sel=document.getElementById('m2-bond');
   const previous=sel.value;
@@ -759,12 +870,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(v==='contrib')renderContrib(); if(v==='methods')renderMethods();
   });
   setupTabs('[data-p5-tab]','p5Tab',v=>{p5Tab=v;renderPortfolio();});
-  document.getElementById('p4-token').onchange=()=>{fillM2Bonds();runM1();renderContrib();renderMethods();};
+  document.getElementById('p4-token').onchange=()=>{fillM2Bonds();runM1();renderContrib();renderMethods();renderExit();};
   const p4Slider=document.getElementById('p4-slider');
   p4Slider.addEventListener('input',()=>{
     p4Bps=parseInt(p4Slider.value,10);
     document.getElementById('p4-bps-label').textContent=fmtSignedBps(p4Bps);
-    runM1();renderContrib();renderMethods();
+    runM1();renderContrib();renderMethods();renderExit();
   });
   const m2Slider=document.getElementById('m2-slider');
   const syncM2=v=>{
@@ -786,6 +897,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   document.querySelectorAll('.pf-preset').forEach(b=>b.onclick=()=>{
     pfQtyA.value=b.dataset.a;pfQtyB.value=b.dataset.b;renderPortfolio();
   });
+  ['exit-sell-qty','exit-premium','exit-capacity'].forEach(id=>document.getElementById(id).addEventListener('input',renderExit));
+  document.getElementById('exit-funds').addEventListener('input',renderRedemption);
+  document.getElementById('exit-demo').onclick=loadExitDemo;
+  document.getElementById('exit-redeem-start').onclick=startRedemption;
+  document.getElementById('exit-stage-0').onclick=()=>advanceRedemption(0);
+  document.getElementById('exit-stage-2').onclick=()=>advanceRedemption(2);
+  document.getElementById('exit-stage-4').onclick=()=>advanceRedemption(4);
+  document.getElementById('exit-redeem-reset').onclick=()=>{exitRedemption=null;renderExit();};
   renderOverview();renderLook();renderConc();
-  fillM2Bonds();runM1();renderContrib();renderMethods();renderPortfolio();
+  fillM2Bonds();runM1();renderContrib();renderMethods();renderExit();renderPortfolio();
 });
